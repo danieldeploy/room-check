@@ -158,13 +158,16 @@ This repository powers `check.welcomehostel.pt`. The production branch is
 - Do not automatically request a Codex second opinion, independent reviewer or
   extra approval checkpoint merely because such a mechanism exists. Use one
   only when the owner explicitly requests it or a repository policy requires it.
-- Limited Graphify trial: use a locally generated code graph in the
-  development environment, when the tool and an up-to-date graph are available,
-  for scoped dependency, caller and impact questions. Verify every relevant
-  finding against current code/tests and repository documents. Fall back to
-  direct source inspection when absent, stale or incomplete. Never make it a
-  release dependency or run its indexer on production or AccesControl. Do not
-  enable external semantic backends or upload private code/data for this trial.
+- Limited Graphify trial: for repository coding tasks, prepare Graphify
+  in an isolated development environment when available (for example,
+  `uv tool install 'graphifyy[sql]'`), then generate a local code-only graph
+  without an LLM backend. Use scoped graph queries for dependency, caller and
+  impact questions; verify relevant findings against current code/tests and
+  repository documents. If installation or indexing is unavailable, stale or
+  incomplete, continue direct source inspection and report the limit. Never
+  make Graphify a release dependency or run its indexer on production or
+  AccesControl. Do not enable external semantic backends or upload private
+  code/data for this trial.
 - For production automations and external integrations, apply the
   observability-and-instrumentation criterion selectively: identify the
   operational question, then retain only safe correlation IDs, outcomes and
