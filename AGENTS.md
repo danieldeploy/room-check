@@ -145,11 +145,11 @@ This repository powers `check.welcomehostel.pt`. The production branch is
   regression/TDD discipline when appropriate. Do not introduce a new test
   framework solely for a trivial visual, static or configuration-only change.
   Use fresh verification evidence before claiming a change is complete.
-- Use Ponytail only as a one-shot **review** when a medium/large change proposes
-  a new dependency, wrapper, service, abstraction, access path, duplicated
-  integration or substantially more code than the requested behavior appears
-  to require. Its purpose is to find reusable existing code and unnecessary
-  surface area. Do not activate full Ponytail automatically.
+- Owner decision, 2026-11-28: use Ponytail as the default coding criterion
+  for future tasks. Make the smallest complete change, reuse existing code and
+  avoid needless abstractions or dependencies. Keep scope analysis, real-risk
+  tests, security, permissions, accessibility and mandatory PR/deploy checks.
+  Project rules and explicit owner decisions always prevail.
 - Use Grill Me **light** only after repository/code/tool investigation leaves a
   genuinely unresolved decision that changes architecture, persistent data,
   permissions/security, an external contract, irreversible behavior or scope.
@@ -158,12 +158,22 @@ This repository powers `check.welcomehostel.pt`. The production branch is
 - Do not automatically request a Codex second opinion, independent reviewer or
   extra approval checkpoint merely because such a mechanism exists. Use one
   only when the owner explicitly requests it or a repository policy requires it.
-- If a code graph/codebase-memory MCP is already available, it may supplement
-  symbol, caller, dependency and impact discovery. Verify findings against the
-  current code/tests and repository documents. It is not a release dependency.
-  Do not install a new indexing daemon on production or the resource-constrained
-  AccesControl Windows host as part of an ordinary coding task; that requires a
-  separate infrastructure decision.
+- Limited Graphify trial: use a locally generated code graph in the
+  development environment, when the tool and an up-to-date graph are available,
+  for scoped dependency, caller and impact questions. Verify every relevant
+  finding against current code/tests and repository documents. Fall back to
+  direct source inspection when absent, stale or incomplete. Never make it a
+  release dependency or run its indexer on production or AccesControl. Do not
+  enable external semantic backends or upload private code/data for this trial.
+- For production automations and external integrations, apply the
+  observability-and-instrumentation criterion selectively: identify the
+  operational question, then retain only safe correlation IDs, outcomes and
+  error categories needed to answer it. Reuse existing incident/WhatsApp
+  mechanisms; never log secrets or sensitive document contents.
+- After each actual use of Ponytail, Graphify or the observability criterion,
+  report briefly which one was used, the specific finding or avoided work,
+  and whether it helped (or why it did not). Continue this feedback until
+  the owner asks to stop. Do not claim a tool was used when unavailable.
 
 ## Management Hub session recovery
 
