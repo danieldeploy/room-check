@@ -36,14 +36,22 @@ For non-trivial work:
 - use Superpowers selectively for root-cause debugging, meaningful test-first
   changes, multi-step planning, and fresh verification when those workflows fit
   the actual risk;
-- use Ponytail in one-shot review mode when a proposed change adds new surface
-  area and should first be checked for reuse/simplification;
+- use Ponytail as the default coding criterion, preserving scope, security
+  and mandatory verification while preferring the smallest complete change;
 - use Grill Me light only for up to three unresolved high-impact decisions after
   factual investigation; full grilling is explicit-owner-only;
 - do not make independent second-opinion/reviewer calls a standing default;
 - use a code graph/codebase-memory MCP, when already available, only as a
   structural index for symbols/callers/dependencies/impact. Confirm its findings
   in current code/tests. Fall back to repository search without blocking work.
+
+The owner requires explicit skill-availability notices (2026-11-29). Follow
+`AGENTS.md` under "Skill availability notices": check agreed capabilities when
+starting development and after environment changes, report missing or broken
+requirements promptly, attempt authorized recovery, and repeat an unresolved
+warning in each affected task until recovery is verified or the owner changes
+this instruction. A saved skill is not proof of an operational executable or
+fresh graph. Do not silently substitute another method while claiming skill use.
 
 These tools help recover and apply context; they do not replace
 `AGENTS.md`, `PROJECT_STATE.md`, flows, ADRs, tests or live verification.
