@@ -178,6 +178,28 @@ This repository powers `check.welcomehostel.pt`. The production branch is
   and whether it helped (or why it did not). Continue this feedback until
   the owner asks to stop. Do not claim a tool was used when unavailable.
 
+## Skill availability notices (permanent owner rule)
+
+- Owner instruction, 2026-11-29: at the start of development work and after an
+  environment change, verify that the agreed Ponytail, Graphify and
+  observability guidance is available. Check runtime prerequisites when
+  applicable; an installed skill is not proof of a working tool. For Graphify,
+  verify the available query mechanism and a graph matching the current source.
+- If an expected skill or prerequisite is missing, disabled, failing or stale,
+  notify the owner promptly in the current chat: identify what is unavailable,
+  the confirmed cause (or that it is unknown), its impact and the fallback.
+  Never silently stop using it or claim that source-only work used Graphify.
+- Try recovery through existing authorized methods without asking the owner
+  to repeat setup. Preserve permission boundaries and the limited Graphify
+  scope; this rule grants no new access or permission to bypass restrictions.
+- While unresolved, repeat the short notice in each affected development task,
+  including after a new chat or machine change. Report recovery only after
+  verifying it. Keep this warning policy until the owner explicitly changes it;
+  stopping routine usefulness feedback does not silently stop failure notices.
+- Distinguish unavailable from not applicable to the task. These checks happen
+  during active work; do not imply continuous background monitoring or advance
+  warning of infrastructure changes that have not been observed.
+
 ## Management Hub session recovery
 
 - Standing owner authorization, 2026-11-17: consult all Management Hub modules,
