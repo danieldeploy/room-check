@@ -5,7 +5,7 @@
 <meta name="theme-color" content="#174c46">
 <title>Rooms for Rent — Calçada do Garcia · Lisbon</title>
 <meta name="description" content="Private furnished rooms in Lisbon historic centre. Monthly winter stays, room photographs and shared spaces. Calçada do Garcia, Lisboa.">
-<link rel="stylesheet" href="rentals.css?v=3"><script src="rentals.js?v=1" defer></script>
+<link rel="stylesheet" href="rentals.css?v=4"><script src="rentals.js?v=2" defer></script>
 </head>
 <body>
 <header class="topbar"><a class="brand" href="rooms-for-rent-pt.html">WELCOME <span>Lisbon · Rooms for Rent</span></a><nav aria-label="Idioma"><a href="rooms-for-rent-pt.html" lang="pt" aria-current="page">PT</a><a href="rooms-for-rent.html" lang="en" >EN</a></nav></header>
@@ -16,11 +16,21 @@
 </section>
 <section class="benefits" aria-label="Incluído na estadia"><span>Água, eletricidade e internet incluídas</span><span>Cozinha equipada partilhada</span><span>Limpeza diária das áreas comuns</span><span>Secador de cabelo disponível</span></section>
 <section id="rooms" class="rooms-section"><div class="section-heading"><div><p class="eyebrow">ESCOLHA O SEU ESPAÇO</p><h2>Rooms for Rent</h2></div><p>Disponibilidade sujeita a confirmação.</p></div>
-<p class="room-availability">Disponíveis · 1, 5, 7 e 10 <span>Indisponíveis · 2, 3, 4, 6, 8, 9, 11, 12, 13, 14 e 15</span></p>
-<div class="filters" hidden aria-label="Filtrar quartos"><button type="button" data-filter="all" aria-pressed="true">Todos</button><button type="button" data-filter="private" aria-pressed="false">WC privativa</button><button type="button" data-filter="shared" aria-pressed="false">WC partilhada</button></div>
+<div class="room-filters" hidden>
+<div class="filters room-availability" role="group" aria-label="Disponibilidade">
+<button type="button" data-availability="available" aria-pressed="true">Ver disponíveis</button>
+<button type="button" data-availability="unavailable" aria-pressed="false">Ver indisponíveis</button>
+<button type="button" data-availability="all" aria-pressed="false">Todos</button>
+</div>
+<div class="filters" role="group" aria-label="Tipo de WC">
+<button type="button" data-filter="private" aria-pressed="false">WC privativa</button>
+<button type="button" data-filter="shared" aria-pressed="false">WC partilhada</button>
+</div>
+</div>
 <p class="result-count" role="status" aria-live="polite"></p>
 <div class="room-grid">
-<article class="room-card" id="room-1" data-bathroom="shared">
+<article class="room-card is-unavailable" id="room-1" data-bathroom="shared" hidden>
+<strong class="room-status">Indisponível</strong>
 <a class="room-photo" href="rentals/room-1-1.webp" data-gallery="1" aria-label="Ver fotografias do quarto 1"><img src="rentals/room-1-1.webp" alt="Quarto 1" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC partilhada</span><span class="photo-count">4 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 1</h3><span>Mobilado</span></div><p>1.º andar · WC partilhada</p><div class="room-price"><strong>€450</strong><span>/mês · 1 pessoa</span><small>€500 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%201%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
@@ -32,13 +42,12 @@
 <a class="room-photo" href="rentals/room-7-4.webp" data-gallery="7" aria-label="Ver fotografias do quarto 7"><img src="rentals/room-7-4.webp" alt="Quarto 7" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC partilhada</span><span class="photo-count">4 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 7</h3><span>Mobilado</span></div><p>1.º andar · WC partilhada</p><p>Janela no teto com estor. Os botões junto à cama abrem e fecham a janela eletricamente.</p><div class="room-price"><strong>€400</strong><span>/mês · 1 pessoa</span><small>€450 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%207%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
-<article class="room-card is-unavailable" id="room-8" data-bathroom="shared">
+<article class="room-card is-unavailable" id="room-8" data-bathroom="shared" hidden>
 <strong class="room-status">Indisponível</strong>
 <a class="room-photo" href="rentals/room-8-1.webp" data-gallery="8" aria-label="Ver fotografias do quarto 8"><img src="rentals/room-8-1.webp" alt="Quarto 8" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC partilhada</span><span class="photo-count">4 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 8</h3><span>Mobilado</span></div><p>1.º andar · WC partilhada</p><p>Janela no teto com estor. Os botões junto à cama abrem e fecham a janela eletricamente.</p><div class="room-price"><strong>€400</strong><span>/mês · 1 pessoa</span><small>€450 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%208%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
-<article class="room-card is-unavailable" id="room-9" data-bathroom="private">
-<strong class="room-status">Indisponível</strong>
+<article class="room-card" id="room-9" data-bathroom="private">
 <a class="room-photo" href="rentals/room-9-1.webp" data-gallery="9" aria-label="Ver fotografias do quarto 9"><img src="rentals/room-9-1.webp" alt="Quarto 9" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC privativa</span><span class="photo-count">5 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 9</h3><span>Mobilado</span></div><p>1.º andar · WC privativa</p><div class="room-price"><strong>€550</strong><span>/mês · 1 pessoa</span><small>€600 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%209%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
@@ -46,25 +55,47 @@
 <a class="room-photo" href="rentals/room-10-1.webp" data-gallery="10" aria-label="Ver fotografias do quarto 10"><img src="rentals/room-10-1.webp" alt="Quarto 10" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC privativa</span><span class="photo-count">6 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 10</h3><span>Mobilado</span></div><p>1.º andar · WC privativa</p><div class="room-price"><strong>€550</strong><span>/mês · 1 pessoa</span><small>€600 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%2010%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
-<article class="room-card is-unavailable" id="room-11" data-bathroom="shared">
+<article class="room-card is-unavailable" id="room-11" data-bathroom="shared" hidden>
 <strong class="room-status">Indisponível</strong>
 <a class="room-photo" href="rentals/room-11-1.webp" data-gallery="11" aria-label="Ver fotografias do quarto 11"><img src="rentals/room-11-1.webp" alt="Quarto 11" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC partilhada</span><span class="photo-count">3 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 11</h3><span>Mobilado</span></div><p>2.º andar · WC partilhada</p><div class="room-price"><strong>€450</strong><span>/mês · 1 pessoa</span><small>€500 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%2011%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
-<article class="room-card is-unavailable" id="room-12" data-bathroom="shared">
+<article class="room-card is-unavailable" id="room-12" data-bathroom="shared" hidden>
 <strong class="room-status">Indisponível</strong>
 <a class="room-photo" href="rentals/room-12-1.webp" data-gallery="12" aria-label="Ver fotografias do quarto 12"><img src="rentals/room-12-1.webp" alt="Quarto 12" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC partilhada</span><span class="photo-count">4 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 12</h3><span>Mobilado</span></div><p>2.º andar · WC partilhada</p><div class="room-price"><strong>€450</strong><span>/mês · 1 pessoa</span><small>€500 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%2012%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
-<article class="room-card is-unavailable" id="room-13" data-bathroom="shared">
+<article class="room-card is-unavailable" id="room-13" data-bathroom="shared" hidden>
 <strong class="room-status">Indisponível</strong>
 <a class="room-photo" href="rentals/room-13-1.webp" data-gallery="13" aria-label="Ver fotografias do quarto 13"><img src="rentals/room-13-1.webp" alt="Quarto 13" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC partilhada</span><span class="photo-count">4 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 13</h3><span>Mobilado</span></div><p>2.º andar · WC partilhada</p><div class="room-price"><strong>€450</strong><span>/mês · 1 pessoa</span><small>€500 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%2013%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
 </article>
-<article class="room-card is-unavailable" id="room-14" data-bathroom="shared">
+<article class="room-card is-unavailable" id="room-14" data-bathroom="shared" hidden>
 <strong class="room-status">Indisponível</strong>
 <a class="room-photo" href="rentals/room-14-1.webp" data-gallery="14" aria-label="Ver fotografias do quarto 14"><img src="rentals/room-14-1.webp" alt="Quarto 14" width="1200" height="800" loading="lazy"><span class="bathroom-badge">WC partilhada</span><span class="photo-count">3 fotos ↗</span></a>
 <div class="room-copy"><div class="room-title"><h3>Quarto 14</h3><span>Mobilado</span></div><p>2.º andar · WC partilhada</p><div class="room-price"><strong>€450</strong><span>/mês · 1 pessoa</span><small>€500 / mês · 2 pessoas</small></div><a class="room-contact" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20o%20quarto%2014%20na%20Cal%C3%A7ada%20do%20Garcia.">Perguntar no WhatsApp ↗</a></div>
+</article>
+</div>
+<div class="room-grid compact-rooms">
+<article class="room-card is-unavailable" id="room-2" data-bathroom="shared" hidden>
+<strong class="room-status">Indisponível</strong>
+<div class="room-copy"><div class="room-title"><h3>Quarto 2</h3></div><p>1.º andar · WC partilhada</p></div>
+</article>
+<article class="room-card is-unavailable" id="room-3" data-bathroom="shared" hidden>
+<strong class="room-status">Indisponível</strong>
+<div class="room-copy"><div class="room-title"><h3>Quarto 3</h3></div><p>1.º andar · WC partilhada</p></div>
+</article>
+<article class="room-card is-unavailable" id="room-4" data-bathroom="shared" hidden>
+<strong class="room-status">Indisponível</strong>
+<div class="room-copy"><div class="room-title"><h3>Quarto 4</h3></div><p>1.º andar · WC partilhada</p></div>
+</article>
+<article class="room-card is-unavailable" id="room-6" data-bathroom="shared" hidden>
+<strong class="room-status">Indisponível</strong>
+<div class="room-copy"><div class="room-title"><h3>Quarto 6</h3></div><p>1.º andar · WC partilhada</p></div>
+</article>
+<article class="room-card is-unavailable" id="room-15" data-bathroom="shared" hidden>
+<strong class="room-status">Indisponível</strong>
+<div class="room-copy"><div class="room-title"><h3>Quarto 15</h3></div><p>2.º andar · WC partilhada</p></div>
 </article>
 </div>
 </section>
@@ -73,5 +104,5 @@
 <section class="contact-panel"><h2>Gostaria de conhecer o espaço?</h2><p>Diga-nos o quarto, as datas e o número de pessoas. Teremos gosto em marcar uma visita.</p><a class="button" href="https://wa.me/351915957380?text=Ol%C3%A1%21%20Gostaria%20de%20saber%20mais%20sobre%20os%20quartos%20na%20Cal%C3%A7ada%20do%20Garcia%20e%20marcar%20uma%20visita.">Contactar por WhatsApp ↗</a><button class="copy-link" type="button" hidden>Copiar link desta página</button><span id="copy-status" role="status" aria-live="polite"></span></section>
 </main><footer>Welcome Guest House · Active Lines Unip. Lda. <span>Lisboa, Portugal</span></footer>
 <dialog id="gallery" aria-labelledby="gallery-title"><div class="gallery-bar"><h2 id="gallery-title"></h2><button type="button" id="gallery-close" aria-label="Fechar galeria">×</button></div><div class="gallery-stage"><button type="button" id="gallery-prev" aria-label="Fotografia anterior">‹</button><img id="gallery-image" alt=""><button type="button" id="gallery-next" aria-label="Fotografia seguinte">›</button></div><p id="gallery-caption" aria-live="polite"></p><div id="gallery-thumbs"></div></dialog>
-<script type="application/json" id="rental-data">{"rooms":[{"number":1,"available":true,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-1-1.webp","room-1-2.webp","room-1-3.webp","room-1-4.webp"]},{"number":5,"available":true,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-5-1.webp","room-5-2.webp","room-5-3.webp","room-5-4.webp"]},{"number":7,"available":true,"bathroom":"shared","price_single":400,"price_couple":450,"photos":["room-7-4.webp","room-7-1.webp","room-7-2.webp","room-7-3.webp"]},{"number":8,"available":false,"bathroom":"shared","price_single":400,"price_couple":450,"photos":["room-8-1.webp","room-8-3.webp","room-8-2.webp","room-8-4.webp"]},{"number":9,"available":false,"bathroom":"private","price_single":550,"price_couple":600,"photos":["room-9-1.webp","room-9-2.webp","room-9-3.webp","room-9-4.webp","room-9-5.webp"]},{"number":10,"available":true,"bathroom":"private","price_single":550,"price_couple":600,"photos":["room-10-1.webp","room-10-2.webp","room-10-3.webp","room-10-4.webp","room-10-5.webp","room-10-6.webp"]},{"number":11,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-11-1.webp","room-11-2.webp","room-11-3.webp"]},{"number":12,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-12-1.webp","room-12-2.webp","room-12-3.webp","room-12-4.webp"]},{"number":13,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-13-1.webp","room-13-2.webp","room-13-3.webp","room-13-4.webp"]},{"number":14,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-14-1.webp","room-14-2.webp","room-14-3.webp"]}],"common":[{"file":"common-1.webp","pt":"Cozinha equipada partilhada","en":"Shared equipped kitchen"},{"file":"common-2.webp","pt":"Cozinha equipada partilhada","en":"Shared equipped kitchen"},{"file":"terrace-1.webp","pt":"Terraço exterior partilhado","en":"Shared outdoor terrace"},{"file":"terrace-2.webp","pt":"Terraço exterior partilhado","en":"Shared outdoor terrace"},{"file":"common-3.webp","pt":"Casa de banho partilhada","en":"Shared bathroom"},{"file":"common-4.webp","pt":"Cozinha equipada partilhada","en":"Shared equipped kitchen"},{"file":"common-5.webp","pt":"Escada e acesso entre pisos","en":"Stairs and access between floors"},{"file":"common-6.webp","pt":"Escada e acesso entre pisos","en":"Stairs and access between floors"}],"lang":"pt","labels":{"room":"Quarto","common":"Espaços comuns","copied":"Link copiado.","copyFailed":"Copie o endereço na barra do navegador.","count":"quartos apresentados"}}</script>
+<script type="application/json" id="rental-data">{"rooms":[{"number":1,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-1-1.webp","room-1-2.webp","room-1-3.webp","room-1-4.webp"]},{"number":2,"available":false,"bathroom":"shared","photos":[]},{"number":3,"available":false,"bathroom":"shared","photos":[]},{"number":4,"available":false,"bathroom":"shared","photos":[]},{"number":5,"available":true,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-5-1.webp","room-5-2.webp","room-5-3.webp","room-5-4.webp"]},{"number":6,"available":false,"bathroom":"shared","photos":[]},{"number":7,"available":true,"bathroom":"shared","price_single":400,"price_couple":450,"photos":["room-7-4.webp","room-7-1.webp","room-7-2.webp","room-7-3.webp"]},{"number":8,"available":false,"bathroom":"shared","price_single":400,"price_couple":450,"photos":["room-8-1.webp","room-8-3.webp","room-8-2.webp","room-8-4.webp"]},{"number":9,"available":true,"bathroom":"private","price_single":550,"price_couple":600,"photos":["room-9-1.webp","room-9-2.webp","room-9-3.webp","room-9-4.webp","room-9-5.webp"]},{"number":10,"available":true,"bathroom":"private","price_single":550,"price_couple":600,"photos":["room-10-1.webp","room-10-2.webp","room-10-3.webp","room-10-4.webp","room-10-5.webp","room-10-6.webp"]},{"number":11,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-11-1.webp","room-11-2.webp","room-11-3.webp"]},{"number":12,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-12-1.webp","room-12-2.webp","room-12-3.webp","room-12-4.webp"]},{"number":13,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-13-1.webp","room-13-2.webp","room-13-3.webp","room-13-4.webp"]},{"number":14,"available":false,"bathroom":"shared","price_single":450,"price_couple":500,"photos":["room-14-1.webp","room-14-2.webp","room-14-3.webp"]},{"number":15,"available":false,"bathroom":"shared","photos":[]}],"common":[{"file":"common-1.webp","pt":"Cozinha equipada partilhada","en":"Shared equipped kitchen"},{"file":"common-2.webp","pt":"Cozinha equipada partilhada","en":"Shared equipped kitchen"},{"file":"terrace-1.webp","pt":"Terraço exterior partilhado","en":"Shared outdoor terrace"},{"file":"terrace-2.webp","pt":"Terraço exterior partilhado","en":"Shared outdoor terrace"},{"file":"common-3.webp","pt":"Casa de banho partilhada","en":"Shared bathroom"},{"file":"common-4.webp","pt":"Cozinha equipada partilhada","en":"Shared equipped kitchen"},{"file":"common-5.webp","pt":"Escada e acesso entre pisos","en":"Stairs and access between floors"},{"file":"common-6.webp","pt":"Escada e acesso entre pisos","en":"Stairs and access between floors"}],"lang":"pt","labels":{"room":"Quarto","common":"Espaços comuns","copied":"Link copiado.","copyFailed":"Copie o endereço na barra do navegador.","count":"quartos apresentados","empty":"Nenhum quarto corresponde a estes filtros."}}</script>
 </body></html>

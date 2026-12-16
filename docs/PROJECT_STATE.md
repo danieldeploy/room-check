@@ -1,5 +1,21 @@
 # Management Hub project state
 
+## MySQL service for CI (2026-12-16)
+
+The validation job pulls the official MySQL 8.0 image from Amazon ECR Public.
+This changes only the test image source after Docker Hub returned HTTP 429.
+The ECR manifest matched the digest of the previous successful validation.
+The database settings, tests and production release checks are unchanged.
+
+## Public Garcia room catalogue (2026-12-16)
+
+Prepared for both languages. The public catalogue opens on available rooms.
+Availability buttons select a new set and clear the optional bathroom filter.
+Selecting the active bathroom type again clears that filter. Each of the 15
+rooms has one card, including a compact entry for rooms without a gallery.
+Keep availability in the static cards and embedded room data consistent in
+both editions. The UI tests check the initial display and filter combinations.
+
 Read the [full project state through 17 November](PROJECT_STATE_through_20261117.md) together with the updates below. It includes outstanding work, operational decisions and the previous release history.
 
 ## Paper invoices — reconciling a TOConline batch (2026-11-18)
