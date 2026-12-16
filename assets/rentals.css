@@ -2,7 +2,20 @@
 
 .details .map-link{display:inline-flex;align-items:center;gap:10px;padding:13px 20px;margin-top:8px;background:var(--ink);color:white;border-radius:7px;text-decoration:none;font-size:18px;font-weight:700;min-height:52px}.map-link span{font-size:24px}.details .stay-inclusions{line-height:1.8}
 
-.room-availability{display:flex;flex-wrap:wrap;gap:4px 24px;margin:0 0 18px;font-size:13px;font-weight:650}
-.room-availability span,.room-card.is-unavailable h3{color:#ac2029}
+.room-availability{margin-bottom:12px}
+.room-availability button{font-weight:650;min-height:44px}
+.room-availability [data-availability=available]{border-color:#21614e;color:#21614e}
+.room-availability [data-availability=unavailable]{border-color:#ac2029;color:#ac2029}
+.room-availability [data-availability=available][aria-pressed=true]{background:#21614e;color:white}
+.room-availability [data-availability=unavailable][aria-pressed=true]{background:#ac2029;color:white}
+.room-card.is-unavailable h3{color:#ac2029}
 .room-card.is-unavailable{position:relative;background:#fff5f5;border-color:#c53039}
 .room-status{position:absolute;z-index:1;top:14px;right:14px;padding:4px 10px;border-radius:4px;background:#ac2029;color:white;font-size:12px;pointer-events:none}
+.compact-rooms .room-card{margin-top:24px}
+.compact-rooms{row-gap:0}
+.compact-rooms .room-copy>p{margin-bottom:0}
+@media(max-width:490px){
+  .room-filters .filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .room-filters button{padding-inline:4px;min-height:44px}
+  [data-availability=all]{grid-column:1/-1}
+}

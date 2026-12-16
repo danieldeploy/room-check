@@ -4,17 +4,37 @@
   if (!dataNode) return;
   const data = JSON.parse(dataNode.textContent);
   const cards = [...document.querySelectorAll('.room-card')];
-  const filters = document.querySelector('.filters');
+  const filters = document.querySelector('.room-filters');
   const count = document.querySelector('.result-count');
-  const filterButtons = [...document.querySelectorAll('[data-filter]')];
-  if (filters) filters.hidden = false;
-  const setFilter = value => {
-    cards.forEach(card => { card.hidden = value !== 'all' && card.dataset.bathroom !== value; });
-    filterButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === value)));
-    count.textContent = `${cards.filter(card => !card.hidden).length} ${data.labels.count}`;
+  const statusButtons = document.querySelectorAll('[data-availability]');
+  const bathroomButtons = document.querySelectorAll('[data-filter]');
+  let availability = 'available', bathroom = '';
+  const matches = (card, status) => status === 'all' ||
+    card.classList.contains('is-unavailable') === (status === 'unavailable');
+  const applyFilters = () => {
+    cards.forEach(card => {
+      card.hidden = !matches(card, availability) || (bathroom !== '' && card.dataset.bathroom !== bathroom);
+    });
+    statusButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.availability === availability)));
+    bathroomButtons.forEach(button => button.setAttribute('aria-pressed', String(button.dataset.filter === bathroom)));
+    const total = cards.filter(card => !card.hidden).length;
+    count.textContent = total ? `${total} ${data.labels.count}` : data.labels.empty;
   };
-  filterButtons.forEach(button => button.addEventListener('click', () => setFilter(button.dataset.filter)));
-  setFilter('all');
+  statusButtons.forEach(button => {
+    const status = button.dataset.availability;
+    button.textContent += ` (${cards.filter(card => matches(card, status)).length})`;
+    button.addEventListener('click', () => {
+      availability = status;
+      bathroom = '';
+      applyFilters();
+    });
+  });
+  bathroomButtons.forEach(button => button.addEventListener('click', () => {
+    bathroom = bathroom === button.dataset.filter ? '' : button.dataset.filter;
+    applyFilters();
+  }));
+  applyFilters();
+  filters.hidden = false;
   const dialog = document.getElementById('gallery');
   let photos = [], position = 0, opener;
   const image = document.getElementById('gallery-image');
