@@ -1,5 +1,12 @@
 # Management Hub project state
 
+## MySQL service for CI (2026-12-16)
+
+The validation job pulls the official MySQL 8.0 image from Amazon ECR Public.
+This changes only the test image source after Docker Hub returned HTTP 429.
+The ECR manifest matched the digest of the previous successful validation.
+The database settings, tests and production release checks are unchanged.
+
 ## Public Garcia room catalogue (2026-12-16)
 
 Prepared for both languages. The public catalogue opens on available rooms.
