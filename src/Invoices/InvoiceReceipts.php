@@ -698,7 +698,13 @@ final class InvoiceReceipts
         $preferRetry=empty($s['last_worker_was_retry']);
         $priority=static function(array $d) use ($dueRetry,$preferRetry): array {
             $retry=$dueRetry($d);
-            return [(int)($retry!==$preferRetry),$retry?(int)$d['next_attempt']:0,(int)($d['stage']==='archived')];
+            // Finish due QR reads before moving their siblings so they can share one message.
+            $order=match (true) {
+                $d['stage']==='reading' && !empty($d['qr_recheck'])=>0,
+                $d['stage']==='archived'=>2,
+                default=>1,
+            };
+            return [(int)($retry!==$preferRetry),$retry?(int)$d['next_attempt']:0,$order];
         };
         uasort($documents,static fn($a,$b)=>$priority($a)<=>$priority($b));
         foreach ($documents as $id=>$d) {
