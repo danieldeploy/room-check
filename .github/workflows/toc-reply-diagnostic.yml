@@ -5,6 +5,7 @@ on:
     paths:
       - .github/workflows/toc-reply-diagnostic.yml
       - deploy/toc_reply_diagnostic.py
+      - deploy/toc_window.py
 permissions:
   contents: read
 concurrency:
