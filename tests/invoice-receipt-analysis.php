@@ -30,7 +30,7 @@ foreach ([['groups'=>[$group]],['groups'=>[$group,$group]],['groups'=>[['pages'=
 }
 $bad=$local;$bad['pages'][0]['qr']=[str_replace('TEST/1','TEST/2',$qr)];
 $r=InvoiceReceiptAnalysis::validate(['groups'=>[$group,$copy]],$bad,'500000000');
-qa($r['groups'][0]['review_reason']==='receipt_grouping_required','different QR identities cannot be merged by model');
+qa($r['groups'][0]['review_reason']==='receipt_qr_conflict','different QR identities cannot be merged by model');
 $group['complete']=false;$r=InvoiceReceiptAnalysis::validate(['groups'=>[$group,$copy]],$local,'500000000');
 qa($r['groups'][0]['review_reason']==='receipt_missing_pages','missing page never submitted');
 $r=InvoiceReceiptAnalysis::validate(['groups'=>[$group,$copy]],$local,'599999999');qa($r['groups'][1]['review_reason']==='receipt_company_changed','QR recipient must match configured company');
@@ -38,3 +38,27 @@ $group['complete']=true;
 $r=InvoiceReceiptAnalysis::validate(['page_evidence'=>[['source_page'=>3,'printed_page'=>2,'total_pages'=>2,'carry_forward'=>false]],'groups'=>[$group,$copy]],$local,'500000000');
 qa($r['groups'][1]['review_reason']==='receipt_missing_pages','printed pagination overrides model assertion of completeness');
 echo "Fiscal QR precedence and complete manifest safeguards passed\n";
+
+$leaf=$singleGroup+['id'=>'leaf','source_id'=>'scan','format'=>'pdf','sha256'=>str_repeat('a',64),
+    'stage'=>'review','pending_parent'=>'pending','drive_parent'=>'pending','toconline_state'=>'pending',
+    'review_reason'=>'receipt_grouping_required','error'=>'receipt_grouping_required'];
+$leaf['pages']=[6];
+$leaf['page_count']=10;
+$leaf['page_evidence']=[['source_page'=>6,'printed_page'=>0,'total_pages'=>0,'carry_forward'=>false]];
+qa(InvoiceReceiptAnalysis::canRecheck($leaf),'Use child coordinates, not scan page count');
+foreach ([['pages'=>[6,7]],['stage'=>'archived'],['toconline_state'=>'toc_accepted'],['source_id'=>''],['drive_parent'=>'changed']] as $change) {
+    qa(!InvoiceReceiptAnalysis::canRecheck(array_replace($leaf,$change)),'Only preserved unsent single pages can be rechecked');
+}
+$single['pages'][0]['qr']=[$qr."\r\n"];
+$fixed=InvoiceReceiptAnalysis::recheckPage($single,$leaf,'500000000');
+qa($fixed['stage']==='ready' && $fixed['pages']===[6] && $fixed['page_evidence']===$leaf['page_evidence']
+    && $fixed['qr_fields']===$q['qr_fields'] && !InvoiceReceiptAnalysis::canRecheck($fixed),'Recheck keeps scan position and fiscal identity');
+qa(InvoiceReceiptAnalysis::recheckPage($single,$leaf,'599999999')['error']==='receipt_company_changed','Buyer check still applies');
+$incomplete=$leaf;
+$incomplete['page_evidence'][0]['total_pages']=2;
+qa(InvoiceReceiptAnalysis::recheckPage($single,$incomplete,'500000000')['error']==='receipt_missing_pages','Keep printing evidence');
+foreach (['receipt_qr_unreadable'=>[], 'receipt_qr_invalid'=>[$qr."\0"], 'receipt_qr_conflict'=>[$qr,str_replace('TEST/1','TEST/2',$qr)]] as $error=>$codes) {
+    $single['pages'][0]['qr']=$codes;
+    $blocked=InvoiceReceiptAnalysis::recheckPage($single,$leaf,'500000000');
+    qa($blocked['stage']==='review' && $blocked['error']===$error && InvoiceReceiptAnalysis::needsQrReview($blocked),'Distinct QR error');
+}

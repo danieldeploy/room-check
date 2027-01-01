@@ -37,7 +37,7 @@ try {
     if (($_SERVER['REQUEST_METHOD']??'GET')==='POST') {
         Csrf::validate($_POST['csrf_token']??null);
         $action=(string)($_POST['action']??'');
-        if (!(($action==='review_batch' && $canResolveBatch) || (in_array($action,['start','retry_process','retry_worker'],true) && $canRun) || ($action==='retry' && $canRun && $canHistory) || (in_array($action,['review','regroup','repair','replace_source','confirm_buyer','discard'],true) && $canReview))) throw new RuntimeException('forbidden',403);
+        if (!(($action==='review_batch' && $canResolveBatch) || (in_array($action,['start','retry_process','retry_worker'],true) && $canRun) || ($action==='retry' && $canRun && $canHistory) || (in_array($action,['review','recheck_qr','regroup','repair','replace_source','confirm_buyer','discard'],true) && $canReview))) throw new RuntimeException('forbidden',403);
         if ((int)$pdo->query("SELECT GET_LOCK('room_check_invoices',0)")->fetchColumn()!==1) throw new RuntimeException('worker_busy');
         try {
             $action=(string)($_POST['action']??''); $id=(string)($_POST['id']??'');
@@ -45,6 +45,7 @@ try {
             elseif ($action==='retry_worker' && $canRun) $receipts->retryWorker();
             elseif ($action==='retry_process' && $canRun) $receipts->retryDiscovery((string)($_POST['process']??''));
             elseif ($action==='retry' && $canRun && $canHistory) $receipts->retry($id);
+            elseif ($action==='recheck_qr' && $canReview) $receipts->recheckQr($id);
             elseif ($action==='review_batch' && $canResolveBatch) {
                 foreach (['process','batch','version','choice'] as $field) {
                     if (!is_string($_POST[$field]??null)) throw new RuntimeException('toc_batch_check_required');

@@ -40,7 +40,7 @@ final class InvoiceReceiptRepair
             if (count($manifest['groups'])!==1) throw new RuntimeException('receipt_repair_ambiguous');
             $g=$manifest['groups'][0];
             if (!self::sameInvoice($d,$g) || !empty($g['uncertain'])
-                || ($g['review_reason']??'')==='receipt_grouping_required') throw new RuntimeException('receipt_repair_ambiguous');
+                || InvoiceReceiptAnalysis::needsQrReview($g)) throw new RuntimeException('receipt_repair_ambiguous');
             $total+=strlen($bytes);if ($total>10*1024*1024) throw new RuntimeException('receipt_repair_limit');
             $f['sha256']=hash('sha256',$bytes);$sources[]=$f;$parts[]=['bytes'=>$bytes,'format'=>$format];
         }

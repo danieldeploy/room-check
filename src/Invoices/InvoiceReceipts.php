@@ -186,7 +186,7 @@ final class InvoiceReceipts
             || preg_match('/[\x00-\x1f]/',$number)) throw new RuntimeException('receipt_review_required');
         if (mb_strlen($issuerName)>160 || preg_match('/[\x00-\x1f]/',$issuerName)) throw new RuntimeException('invalid_request');
         $missing=InvoiceReceiptAnalysis::missingPages($d);
-        if (($d['review_reason']??'')==='receipt_grouping_required') throw new RuntimeException('receipt_grouping_required');
+        if (InvoiceReceiptAnalysis::needsQrReview($d)) throw new RuntimeException($d['review_reason']);
         if (!empty($d['grouping_pending'])) throw new RuntimeException('receipt_grouping_required');
         if (($d['data_source']??'')==='qr' && (($d['issued_on']??'')!==$date || ($d['invoice_number']??'')!==trim($number) || ($d['issuer_nif']??'')!==$issuerNif)) throw new RuntimeException('receipt_qr_locked');
         $settings=$this->toc->settings(); InvoiceToconline::destination($settings['nif']);
@@ -353,6 +353,57 @@ final class InvoiceReceipts
         $d['repair_requested_by']=$actor;$d['repair_requested_at']=gmdate('c');$d['attempts']=0;$d['next_attempt']=0;
         self::beginCycle($s,$d['process_id']??'legacy');$s['documents'][$id]=InvoiceReceiptRetry::reset($d);$this->save($s);
     }
+    private function queueQr(array &$s,string $id): void
+    {
+        $d=$s['documents'][$id]??[];
+        if (!InvoiceReceiptAnalysis::canRecheck($d) || !$this->toc->receiptUnsent($id)) {
+            throw new RuntimeException('receipt_selection_changed');
+        }
+        $d['stage']='reading';
+        $d['qr_recheck']=true;
+        $d['error']='';
+        $s['documents'][$id]=InvoiceReceiptRetry::reset($d);
+    }
+
+    public function recheckQr(string $id): void
+    {
+        $s=$this->status();
+        $this->queueQr($s,$id);
+        self::beginCycle($s,$s['documents'][$id]['process_id']??'legacy');
+        $this->save($s);
+    }
+
+    /** Only the two complete owner-approved sets of unsent legacy reviews.
+     * Each digest covers sorted opaque document references, never invoice contents. */
+    private function recoverQrReviews(array $s): void
+    {
+        if (!empty($s['qr_recovery_checked']) || !$this->vault->has('toconline-ledger.enc')) return;
+        $sets=[];
+        foreach ($s['documents'] as $id=>$d) {
+            if (($d['error']??'')==='receipt_grouping_required' && ($d['stage']??'')==='review') {
+                $sets[$d['process_id']??'legacy'][$id]=hash('sha256',(string)$id);
+            }
+        }
+        foreach ($sets as $pid=>$refs) {
+            asort($refs,SORT_STRING);
+            $expected=match (count($refs)) {
+                10=>'767705490234bb37c58c7cf826d662246473affdbac8788c03385e556ea34ab0',
+                16=>'94e452b85f4dabc63eca7cea8b2a6f0fb3c3209959241c737b01c0588148a5c4',
+                default=>null,
+            };
+            if (hash('sha256',implode('',$refs))!==$expected) continue;
+            $queued=false;
+            foreach (array_keys($refs) as $id) {
+                if (!InvoiceReceiptAnalysis::canRecheck($s['documents'][$id]) || !$this->toc->receiptUnsent($id)) continue;
+                $this->queueQr($s,$id);
+                $queued=true;
+            }
+            if ($queued) self::beginCycle($s,$pid);
+        }
+        $s['qr_recovery_checked']=true;
+        $this->save($s);
+    }
+
     public function retry(string $id): void
     {
         $s=$this->status(); $d=$s['documents'][$id]??[];
@@ -364,14 +415,14 @@ final class InvoiceReceipts
         $d['stage']=$d['resume_stage']; $d['error']='';
         self::beginCycle($s,$d['process_id']??'legacy');$s['documents'][$id]=InvoiceReceiptRetry::reset($d);$this->save($s);
     }
-    private function discover(): void
+    private function discover(string $owner): void
     {
         $s=$this->status(); if (!$s['requested']) return;
         $settings=$this->pdo->query('SELECT * FROM invoice_drive_settings WHERE id=1')->fetch(PDO::FETCH_ASSOC);
         if (($settings['state']??'')!=='ready') throw new RuntimeException('drive_not_configured');
         $root=(string)$settings['folder_id']; $meta=$this->drive->metadata($root);
         if (!$meta || ($meta['trashed']??true) || ($meta['mimeType']??'')!=='application/vnd.google-apps.folder'
-            || !in_array('daniel.ciorcas@welcomehostel.pt',array_column($meta['owners']??[],'emailAddress'),true)) throw new RuntimeException('drive_account_mismatch');
+            || $owner==='' || !in_array($owner,array_column($meta['owners']??[],'emailAddress'),true)) throw new RuntimeException('drive_account_mismatch');
         $matches=$this->drive->namedItems($root,['temp_scan'],true);
         if (count($matches)!==1) throw new RuntimeException('receipt_source');
         $source=$matches[0]['id']; $files=[]; $s['missing_periods']=[];
@@ -582,6 +633,7 @@ final class InvoiceReceipts
             return;
         }
         if ($this->analysis) {
+            $this->recoverQrReviews($s);
             if ($this->analysis->configured()) $this->recoverLegacy();
         }
         $this->consolidateDuplicates();
@@ -618,7 +670,7 @@ final class InvoiceReceipts
         if (!$work) return;
         try {
             if (!$this->drive->receiptsAuthorized()) throw new RuntimeException('receipt_connect');
-            $this->drive->connect();
+            $owner=$this->drive->connect();
         } catch (Throwable $e) {
             $this->recordFailure($e,'receipt_drive_request',$now);
             return;
@@ -628,7 +680,7 @@ final class InvoiceReceipts
         }
         if ($s['requested'] && ($s['discovery_retry']['next_attempt']??0)<=$now) {
             try {
-                $this->discover();
+                $this->discover((string)$owner);
             } catch (Throwable $e) {
                 $s=$this->status();
                 $s['error']=self::error($e);
@@ -792,6 +844,15 @@ final class InvoiceReceipts
     }
     private function process(string $id,array $d,bool $allowSend): void
     {
+        if ($d['stage']==='reading' && !empty($d['qr_recheck'])) {
+            if (!$this->analysis || !$this->toc->receiptUnsent($id)) throw new RuntimeException('receipt_selection_changed');
+            $bytes=$this->drive->verifiedReceipt($d);
+            $d=$this->analysis->recheckQr($bytes,$d,$this->toc->settings()['nif']);
+            unset($d['qr_recheck']);
+            $d['qr_rechecked_at']=gmdate('c');
+            $this->put($id,InvoiceReceiptRetry::reset($d));
+            return;
+        }
         if ($d['stage']==='discarding') {
             if (!$this->toc->receiptUnsent($id) || empty($d['discard_requested_by']) || !empty($d['children'])) throw new RuntimeException('receipt_review_required');
             if (!empty($d['ocr_creating']) && empty($d['ocr_id']) && empty($d['ocr_cleaned'])) {
