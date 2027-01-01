@@ -47,3 +47,7 @@ tags. Only the sealed report is logged. Its temporary private key stays off
 the repository and runner. Once the bounded interval becomes stale, the
 workflow uses its existing aggregate inspection. Neither path queues replies,
 changes mail flags or writes to receipts. Timing alone never proves acceptance.
+
+The WHM audit separates transport, listing and message failures. It limits
+message reads to the audit interval, seals partial findings and reports
+incomplete scans as failures. No credentials or raw mail enter the report.

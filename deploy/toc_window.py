@@ -124,19 +124,60 @@ def main():
             events.append([0,'unparsed'])
         return None
 
+    failures = []
+    def failed(stage, exc):
+        code = str(exc)
+        if code not in {'directory_required','response_size','whm_read_failed','mail_read_failed',
+                        'invalid_listing','listing_size','invalid_content','invalid_name',
+                        'folder_limit','api_request_failed','legacy_api_failed'}:
+            code = type(exc).__name__
+        failures.append([stage,code,getattr(exc,'code',None) if isinstance(getattr(exc,'code',None),int) else None])
+
+    class WindowMail(diagnostic.TocMailAPI):
+        def listing(self, directory):
+            try:
+                result = super().listing(directory)
+                if directory.endswith(('/cur','/new')):
+                    return [r for r in result if r.get('type')=='file'
+                            and START <= float(r.get('mtime',0)) < END]
+                return [r for r in result if r.get('type')=='dir']
+            except Exception as exc:
+                failed('listing',exc)
+                return []
+
+        def call(self, function, **params):
+            if function != 'get_file_content':
+                return super().call(function,**params)
+            try:
+                value = super().call(function,**params)
+                if isinstance(value,list) and len(value)==1:
+                    value=value[0]
+                if not isinstance(value,dict) or not isinstance(value.get('content'),str):
+                    raise ValueError()
+                value['content'].encode('latin-1')
+                return value
+            except Exception as exc:
+                failed('message',exc)
+                return {'content':''}
+
+    result = {}
+    report = {}
     try:
         result = diagnostic.request_api('EmailTrack','search',
             {'success':1,'defer':1,'failure':1,'inprogress':1},legacy=True)
+    except Exception as exc:
+        failed('transport',exc)
+    try:
         with patch.object(diagnostic, 'message_shape', observe):
-            report = diagnostic.TocMailAPI().inspect_replies()
-        report['overflow'] = bool(result.get('metadata',{}).get('overflowed'))
-        sealed = seal([key.hex(),transport(result.get('data',[])),events,report])
-        for i in range(0,len(sealed),900):
-            print('SEALED-AUDIT',i,sealed[i:i+900],flush=True)
-        return 0
-    except Exception as error:
-        print('Audit failed',type(error).__name__)
-        return 1
+            report = WindowMail().inspect_replies()
+    except Exception as exc:
+        failed('mailbox',exc)
+    report['failures'] = failures[:20]
+    report['overflow'] = bool(result.get('metadata',{}).get('overflowed'))
+    sealed = seal([key.hex(),transport(result.get('data',[]) or []),events,report])
+    for i in range(0,len(sealed),900):
+        print('SEALED-AUDIT',i,sealed[i:i+900],flush=True)
+    return 1 if failures else 0
 
 
 if __name__ == '__main__':
