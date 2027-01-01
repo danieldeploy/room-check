@@ -44,8 +44,8 @@ try{
  $pending['documents']['old-manual-scan']=$old;$v->save(InvoiceReceipts::FILE,$pending);
  $drive=new class {
   public array $read=[];
-  function receiptsAuthorized():bool{return true;}function connect():void{}
-  function metadata($id):array{return ['id'=>$id,'trashed'=>false,'mimeType'=>'application/vnd.google-apps.folder','owners'=>[['emailAddress'=>'daniel.ciorcas@welcomehostel.pt']]];}
+  function receiptsAuthorized():bool{return true;}function connect():string{return 'owner@example.invalid';}
+  function metadata($id):array{return ['id'=>$id,'trashed'=>false,'mimeType'=>'application/vnd.google-apps.folder','owners'=>[['emailAddress'=>'owner@example.invalid']]];}
   function namedItems($parent,$names,$folders):array{return [['id'=>$names===['temp_scan']?'temp-scan-folder':'month-folder']];}
   function scanFiles($parent):array{return [
    ['id'=>'old-manual-scan','name'=>'old.jpg','mimeType'=>'image/jpeg','parents'=>[$parent],'size'=>7,'md5Checksum'=>md5('old jpg')],

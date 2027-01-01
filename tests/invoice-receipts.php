@@ -40,8 +40,8 @@ try {
         public function __construct(public string $text) {}
         public function add(string $id,string $pdf,string $format='pdf',int $month=10): void { $this->files[$id]=['id'=>$id,'name'=>'scan.'.$format,'mimeType'=>$format==='jpg'?'image/jpeg':'application/pdf','size'=>strlen($pdf),'md5Checksum'=>md5($pdf),'parents'=>['scan-month-'.$month],'pdf'=>$pdf,'trashed'=>false]; }
         public function receiptsAuthorized(): bool { return $this->grant; }
-        public bool $connected=false; public function connect(): void { $this->connected=true; }
-        public function metadata(string $id): ?array { return $this->files[$id]??['id'=>$id,'trashed'=>false,'mimeType'=>'application/vnd.google-apps.folder','owners'=>[['emailAddress'=>'daniel.ciorcas@welcomehostel.pt']]]; }
+        public bool $connected=false; public function connect(): string { $this->connected=true; return 'owner@example.invalid'; }
+        public function metadata(string $id): ?array { return $this->files[$id]??['id'=>$id,'trashed'=>false,'mimeType'=>'application/vnd.google-apps.folder','owners'=>[['emailAddress'=>'owner@example.invalid']]]; }
         public function namedItems(string $parent,array $names,bool $folder=true): array { if ($names===['temp_scan']) return [['id'=>'temp-scan-folder']]; if ($parent==='temp-scan-folder') foreach (InvoiceDriveLayout::MONTHS as $month=>$name) if (in_array($name,$names,true)) return [['id'=>'scan-month-'.$month]]; return []; }
         public function scanFiles(string $root): array { $this->discovered++; return array_values(array_map(static function($f) { unset($f['pdf']); return $f; },array_filter($this->files,static fn($f)=>$f['parents']===[$root]))); }
         public function newId(): string { return 'folder-'.bin2hex(random_bytes(8)); }

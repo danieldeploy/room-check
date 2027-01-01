@@ -31,3 +31,7 @@ submit another copy. The exact run diagnostic includes the basis for a recorded
 confirmation and the number of recorded attempts per document.
 
 Release status: prepared. Verify the integrated commit, deployed version and verified functional result separately.
+
+## Fiscal QR review
+
+The existing receipt worker rechecks preserved single-page PDFs. A one-time recovery targets two approved sets of historical reviews. Verify delivery through the signed response ledger after deployment.

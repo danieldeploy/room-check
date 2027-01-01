@@ -25,8 +25,21 @@ $an=new class($v){
  public function extract($bytes,$pages):array{$sha=hash('sha256',$bytes);InvoiceVault::atomicWrite($this->v->path('receipt-page-'.$sha.'.pdf'),$bytes);return ['sha256'=>$sha,'size'=>strlen($bytes),'md5Checksum'=>md5($bytes)];}
 };
 $docs=[];foreach(['bad'=>'%PDF-receipt','good'=>'%PDF-A4'] as $id=>$bytes){$f=['id'=>$id,'name'=>$id.'.pdf','mimeType'=>'application/pdf','size'=>strlen($bytes),'md5Checksum'=>md5($bytes),'parents'=>['folder-a4'],'source_category'=>'a4','source_path'=>'/A4'];$drive->files[$id]=$f+['bytes'=>$bytes];$docs[$id]=$f+['format'=>'pdf','root'=>'root-folder','source'=>'temp-scan','source_parent'=>'folder-a4','source_month'=>'month-folder','expected_period'=>'2026-04','process_id'=>'legacy','requested_by'=>1,'category_check_required'=>true,'stage'=>'queued','error'=>'','toconline_state'=>'pending'];}
-$v->save(InvoiceReceipts::FILE,['analysis_version'=>2,'requested'=>false,'documents'=>$docs]);
 $toc=new InvoiceToconline($pdo,$v,$drive,static function(){throw new LogicException('Never submit a blocked source');});$flow=new InvoiceReceipts($pdo,$v,$drive,$toc,null,$an);
+$qrLeaf=['id'=>'test-child','source_id'=>'scan','pages'=>[4],'format'=>'pdf','sha256'=>str_repeat('a',64),
+    'stage'=>'review','pending_parent'=>'pending','drive_parent'=>'pending','toconline_state'=>'pending',
+    'review_reason'=>'receipt_grouping_required','error'=>'receipt_grouping_required','process_id'=>'legacy'];
+$v->save(InvoiceReceipts::FILE,['documents'=>['test-child'=>$qrLeaf],'requested'=>false]);
+$v->save('toconline-ledger.enc',[['document_id'=>'receipt:test-child','state'=>'toc_uncertain']]);
+try { $flow->recheckQr('test-child'); throw new LogicException('Prior attempt accepted'); }
+catch (RuntimeException $e) { cc($e->getMessage()==='receipt_selection_changed','Ledger blocks repeat'); }
+$v->save('toconline-ledger.enc',[]);
+$flow->recheckQr('test-child');
+cc($flow->status()['documents']['test-child']['stage']==='reading','Recheck queued on existing child');
+try { $flow->recheckQr('test-child'); throw new LogicException('Double click accepted'); }
+catch (RuntimeException $e) { cc($e->getMessage()==='receipt_selection_changed','Second click blocked'); }
+
+$v->save(InvoiceReceipts::FILE,['analysis_version'=>2,'requested'=>false,'documents'=>$docs]);
 $flow->run();$s=$flow->status();cc($s['documents']['bad']['stage']==='review' && $s['documents']['bad']['error']==='receipt_category_mismatch','Only mismatched PDF held before split');
 cc(empty($s['documents']['bad']['children']),'No invoice children before category confirmation');
 try{$flow->correctionCandidates('bad');throw new LogicException('Busy correction');}catch(RuntimeException $e){cc($e->getMessage()==='worker_busy','Correction waits for current processing');}

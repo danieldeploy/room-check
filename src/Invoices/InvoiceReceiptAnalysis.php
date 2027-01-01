@@ -34,10 +34,58 @@ final class InvoiceReceiptAnalysis
         return (array_key_exists('complete',$d) && $d['complete']===false)
             || in_array('receipt_missing_pages',[$d['review_reason']??'',$d['error']??'',$d['repair_original_error']??''],true);
     }
+    public const QR_BLOCKS=['receipt_grouping_required','receipt_qr_invalid','receipt_qr_conflict','receipt_qr_unreadable'];
+
+    public static function needsQrReview(array $d): bool
+    {
+        return in_array($d['review_reason']??'',self::QR_BLOCKS,true);
+    }
+
+    public static function canRecheck(array $d): bool
+    {
+        return self::needsQrReview($d) && ($d['stage']??'')==='review'
+            && ($d['format']??'')==='pdf' && count($d['pages']??[])===1
+            && !empty($d['source_id']) && !empty($d['sha256']) && !empty($d['pending_parent'])
+            && ($d['drive_parent']??null)===$d['pending_parent'] && empty($d['children'])
+            && empty($d['grouping_pending']) && empty($d['archived_at'])
+            && ($d['toconline_state']??'')==='pending';
+    }
+
+    /** Reuse the original completeness assessment and source coordinates. */
+    public function recheckQr(string $bytes,array $d,string $nif): array
+    {
+        return self::recheckPage($this->pdf->inspect($bytes,'pdf'),$d,$nif);
+    }
+
+    public static function recheckPage(array $local,array $d,string $nif): array
+    {
+        $page=$local['pages'][0]??[];
+        if (($local['count']??0)!==1 || count($d['pages']??[])!==1) {
+            $reason='receipt_grouping_required';
+        } elseif (empty($page['qr'])) {
+            $reason='receipt_qr_unreadable';
+        } else {
+            $item=$d;
+            $item['pages']=[1];
+            if (!empty($page['continuation'])) $item['complete']=false;
+            $evidence=$d['page_evidence']??[];
+            foreach ($evidence as &$entry) $entry['source_page']=1;
+            unset($entry);
+            $result=self::validate(['groups'=>[$item],'page_evidence'=>$evidence],$local,$nif);
+            $group=$result['groups'][0];
+            unset($group['pages'],$group['page_evidence']);
+            $reason=$group['review_reason'];
+            if (!self::needsQrReview($group)) $d=array_replace($d,$group);
+        }
+        $d['error']=$d['review_reason']=$reason;
+        $d['stage']=$reason===''?'ready':'review';
+        return $d;
+    }
+
     public static function discardable(array $d): bool
     {
         if (($d['stage']??'')!=='review' || empty($d['sha256']) || !empty($d['children']) || !empty($d['grouping_pending'])
-            || ($d['review_reason']??'')==='receipt_grouping_required') return false;
+            || self::needsQrReview($d)) return false;
         return ($d['format']??'')==='jpg' || (($d['format']??'')==='pdf'
             && (!empty($d['source_id']) || (!empty($d['pdf_pages_checked']) && ($d['page_count']??0)===1)));
     }
@@ -58,7 +106,8 @@ final class InvoiceReceiptAnalysis
         $issues=array_values(self::reviewFields($d));
         if (!self::buyerAccepted($d,$nif)) $issues[]=self::buyerIssue($d,$nif) ?: 'receipt_company_changed';
         if (self::missingPages($d)) $issues[]='receipt_missing_pages';
-        if (!empty($d['grouping_pending']) || ($d['review_reason']??'')==='receipt_grouping_required') $issues[]='receipt_grouping_required';
+        if (!empty($d['grouping_pending'])) $issues[]='receipt_grouping_required';
+        if (self::needsQrReview($d)) $issues[]=$d['review_reason'];
         if (isset($d['fiscal_status']) && $d['fiscal_status']!=='N') $issues[]='receipt_fiscal_review';
         $error=(string)($d['error']??'');
         if ($error!=='' && !in_array($error,['receipt_review_required','receipt_buyer_missing','receipt_buyer_consumer','receipt_company_changed'],true)) $issues[]=$error;
@@ -67,7 +116,8 @@ final class InvoiceReceiptAnalysis
     /** Re-evaluate independent blockers; buyer approval never approves document content. */
     public static function reviewReason(array $d,string $nif): string
     {
-        if (!empty($d['grouping_pending']) || ($d['review_reason']??'')==='receipt_grouping_required') return 'receipt_grouping_required';
+        if (!empty($d['grouping_pending'])) return 'receipt_grouping_required';
+        if (self::needsQrReview($d)) return $d['review_reason'];
         if (!self::buyerAccepted($d,$nif)) return self::buyerIssue($d,$nif) ?: 'receipt_company_changed';
         if (self::missingPages($d)) return 'receipt_missing_pages';
         if (!InvoiceReceipts::validDate($d['issued_on']??'') || empty($d['invoice_number']) || empty($d['issuer_name'])
@@ -160,7 +210,8 @@ final class InvoiceReceiptAnalysis
                 'legibility'=>is_int($item['legibility']??null)?max(0,min(100,$item['legibility'])):0,
                 'complete'=>($item['complete']??false)===true,'uncertain'=>($item['uncertain']??true)!==false,'review_reason'=>''];
             if (count($identities)===1) $g=array_merge($g,array_values($identities)[0]);
-            if ($badQr || count($identities)>1) $g['review_reason']='receipt_grouping_required';
+            if (count($identities)>1) $g['review_reason']='receipt_qr_conflict';
+            elseif ($badQr) $g['review_reason']='receipt_qr_invalid';
             elseif (self::buyerIssue($g,$nif)!=='') $g['review_reason']=self::buyerIssue($g,$nif);
             elseif (!$g['complete']) $g['review_reason']='receipt_missing_pages';
             elseif ($g['uncertain'] || !InvoiceReceipts::validDate($g['issued_on']) || $g['invoice_number']==='' || $g['issuer_name']===''
@@ -174,8 +225,8 @@ final class InvoiceReceiptAnalysis
             }
             if ($totals) {
                 $total=(int)array_key_first($totals);sort($printed);
-                if (count($totals)!==1 || count($pages)!==$total || $printed!==range(1,$total)) { $g['complete']=false;if(!in_array($g['review_reason'],['receipt_grouping_required','receipt_company_changed'],true))$g['review_reason']='receipt_missing_pages'; }
-            } elseif ($carry || ($printed && max($printed)>count($pages))) { $g['complete']=false;if(!in_array($g['review_reason'],['receipt_grouping_required','receipt_company_changed'],true))$g['review_reason']='receipt_missing_pages'; }
+                if (count($totals)!==1 || count($pages)!==$total || $printed!==range(1,$total)) { $g['complete']=false;if(!self::needsQrReview($g) && $g['review_reason']!=='receipt_company_changed')$g['review_reason']='receipt_missing_pages'; }
+            } elseif ($carry || ($printed && max($printed)>count($pages))) { $g['complete']=false;if(!self::needsQrReview($g) && $g['review_reason']!=='receipt_company_changed')$g['review_reason']='receipt_missing_pages'; }
             $g['page_evidence']=array_values(array_intersect_key($evidence,array_flip($pages)));
             $g['review_reason']=self::reviewReason($g,$nif);
             $duplicate=$item['duplicate_of']??0;

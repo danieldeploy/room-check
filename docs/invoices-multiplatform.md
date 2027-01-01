@@ -27,3 +27,7 @@ Retained replies go through the normal signature, recipient and timestamp checks
 The release and worker can reconcile old submissions using that evidence without
 resending the original PDFs. An unresolved outcome remains visible when retained
 mail does not prove what happened.
+
+## Rechecking a preserved receipt
+
+Reviewers can reprocess an unsent single-page PDF using the existing Drive copy. The worker verifies its digest and reads the QR again, retaining the original page position, completeness assessment and buyer checks. Invalid QR data, conflicting identities, unreadable codes and uncertain page grouping have separate outcomes. Only a ready document enters normal duplicate checking, archival and delivery. A one-time migration matches entire approved sets by aggregate reference digest under the same lock. Every prior delivery attempt blocks requeue.

@@ -58,6 +58,14 @@ foreach ($previewOptions as $previewKind=>$previewLabel): ?>
 <?php $previewTitle=InvoiceText::get($previewLabel);require __DIR__.'/partials/receipts/preview.php'; ?>
 <?php endforeach; ?>
 <?php endif; ?>
+<?php if ($canReview && InvoiceReceiptAnalysis::canRecheck($d)): ?>
+<form method="post">
+<input type="hidden" name="csrf_token" value="<?= $escape(Csrf::token()) ?>">
+<input type="hidden" name="id" value="<?= $escape($id) ?>">
+<input type="hidden" name="action" value="recheck_qr">
+<button class="primary-button" type="submit"><?= $t('receipt_recheck_qr') ?></button>
+</form>
+<?php endif; ?>
 <?php if ($canRun && $d['stage']==='failed'): ?><form method="post"><input type="hidden" name="csrf_token" value="<?= $escape(Csrf::token()) ?>"><input type="hidden" name="id" value="<?= $escape($id) ?>"><input type="hidden" name="action" value="retry"><div class="form-actions"><button class="primary-button" type="submit"><?= $t('receipt_retry') ?></button></div></form><?php endif; ?>
 <?php if ($reviewable): ?>
 <?php if ($buyerIssue!==''): ?>
@@ -109,7 +117,7 @@ foreach ($previewOptions as $previewKind=>$previewLabel): ?>
 <?php endforeach; ?>
 <?php else: ?><p><?= $t('receipt_correction_wait') ?></p><?php endif; ?>
 <?php endif; ?>
-<?php if ($reviewable && empty($d['grouping_pending']) && ($d['review_reason']??'')!=='receipt_grouping_required'): ?>
+<?php if ($reviewable && empty($d['grouping_pending']) && !InvoiceReceiptAnalysis::needsQrReview($d)): ?>
 <?php
 $formData=$d;
 if ($requestError!=='' && in_array($_POST['action']??'',['review','confirm_buyer'],true) && ($_POST['id']??'')===$id) {
