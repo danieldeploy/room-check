@@ -20,6 +20,10 @@ $drive=new class {
 };
 $an=new class($v){
  public int $calls=0;public array $analysed=[];public ?array $result=null;public function __construct(private $v){} public function configured():bool{return true;}
+ public function recheckQr($bytes,$d,$nif):array{
+     cc($bytes==='%PDF-verified','Read preserved PDF');
+     return array_replace($d,['stage'=>'ready','review_reason'=>'','issued_on'=>'2026-04-04','company_nif'=>$nif]);
+ }
  public function classifySource($bytes):array{$this->calls++;return ['category'=>str_contains($bytes,'receipt')?'taloes':'a4'];}
  public function analyse($bytes,$format,$nif,$manual=null):array{$this->analysed[]=[$bytes,$format,$manual];if($this->result!==null)return $this->result;return ['page_count'=>1,'groups'=>[['pages'=>[1],'complete'=>true,'uncertain'=>false,'review_reason'=>'','issuer_nif'=>'123456789','company_nif'=>$nif,'issuer_name'=>'Synthetic','invoice_number'=>'FT/1','issued_on'=>'2026-04-02','total'=>'10.00']]];}
  public function extract($bytes,$pages):array{$sha=hash('sha256',$bytes);InvoiceVault::atomicWrite($this->v->path('receipt-page-'.$sha.'.pdf'),$bytes);return ['sha256'=>$sha,'size'=>strlen($bytes),'md5Checksum'=>md5($bytes)];}
@@ -38,6 +42,16 @@ $flow->recheckQr('test-child');
 cc($flow->status()['documents']['test-child']['stage']==='reading','Recheck queued on existing child');
 try { $flow->recheckQr('test-child'); throw new LogicException('Double click accepted'); }
 catch (RuntimeException $e) { cc($e->getMessage()==='receipt_selection_changed','Second click blocked'); }
+$queued=$flow->status();
+$queued['analysis_version']=2;
+$queued['documents']['other-child']=array_replace($queued['documents']['test-child'],['id'=>'other-child']);
+$v->save(InvoiceReceipts::FILE,$queued);
+$flow->run();
+$flow->run();
+$checked=$flow->status()['documents'];
+cc($checked['test-child']['stage']==='ready' && $checked['other-child']['stage']==='ready',
+   'Both available QR rechecks must finish before the first move and email');
+
 
 $v->save(InvoiceReceipts::FILE,['analysis_version'=>2,'requested'=>false,'documents'=>$docs]);
 $flow->run();$s=$flow->status();cc($s['documents']['bad']['stage']==='review' && $s['documents']['bad']['error']==='receipt_category_mismatch','Only mismatched PDF held before split');

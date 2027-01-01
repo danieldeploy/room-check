@@ -35,3 +35,5 @@ Release status: prepared. Verify the integrated commit, deployed version and ver
 ## Fiscal QR review
 
 The existing receipt worker rechecks preserved single-page PDFs. A one-time recovery targets two approved sets of historical reviews. Verify delivery through the signed response ledger after deployment.
+
+Due QR rereads take priority over moving ready siblings within the same retry priority. This lets the existing attachment and hourly limits apply to grouped messages. Future retries remain independent.

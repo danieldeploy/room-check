@@ -31,3 +31,5 @@ mail does not prove what happened.
 ## Rechecking a preserved receipt
 
 Reviewers can reprocess an unsent single-page PDF using the existing Drive copy. The worker verifies its digest and reads the QR again, retaining the original page position, completeness assessment and buyer checks. Invalid QR data, conflicting identities, unreadable codes and uncertain page grouping have separate outcomes. Only a ready document enters normal duplicate checking, archival and delivery. A one-time migration matches entire approved sets by aggregate reference digest under the same lock. Every prior delivery attempt blocks requeue.
+
+Due QR rereads take priority over moving ready siblings within the same retry priority. This lets the existing attachment and hourly limits apply to grouped messages. Future retries remain independent.
