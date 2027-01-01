@@ -37,3 +37,13 @@ Release status: prepared. Verify the integrated commit, deployed version and ver
 The existing receipt worker rechecks preserved single-page PDFs. A one-time recovery targets two approved sets of historical reviews. Verify delivery through the signed response ledger after deployment.
 
 Due QR rereads take priority over moving ready siblings within the same retry priority. This lets the existing attachment and hourly limits apply to grouped messages. Future retries remain independent.
+
+## TOConline read-only reply trace (2027-01-01)
+
+Use the protected WHM EmailTrack and cPanel mailbox inspection for receipt
+diagnosis. The time-limited audit retains separate response classifications
+and compares parsed fields with independent markers under ephemeral keyed
+tags. Only the sealed report is logged. Its temporary private key stays off
+the repository and runner. Once the bounded interval becomes stale, the
+workflow uses its existing aggregate inspection. Neither path queues replies,
+changes mail flags or writes to receipts. Timing alone never proves acceptance.
