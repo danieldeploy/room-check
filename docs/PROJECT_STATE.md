@@ -51,3 +51,13 @@ changes mail flags or writes to receipts. Timing alone never proves acceptance.
 The WHM audit separates transport, listing and message failures. It limits
 message reads to the audit interval, seals partial findings and reports
 incomplete scans as failures. No credentials or raw mail enter the report.
+
+## TOConline supplier and preparation replies (2027-01-02)
+
+Supplier parsing and matching now share the same nine-digit syntax, including
+prefix 3. Buyer settings are unchanged. Reply projection v4 rechecks retained
+messages through existing DKIM, recipient, time and identity checks without
+sending PDFs. An individually identified archived purchase in preparation is
+pending final confirmation, outside the error count and manual resend choices.
+Unidentified supplier rows remain subject to batch review. A later authenticated
+definitive result can still resolve the purchase.

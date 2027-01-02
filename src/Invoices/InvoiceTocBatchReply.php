@@ -1,5 +1,6 @@
 <?php
 declare(strict_types=1);
+require_once __DIR__.'/InvoiceTocReplyParser.php';
 
 /** Reconcile the rows of ONE authenticated provider report against actual outbound attempts. */
 final class InvoiceTocBatchReply
@@ -11,7 +12,7 @@ final class InvoiceTocBatchReply
 
     private static function supplier(string $value): string
     {
-        return preg_match('/\A[125689][0-9]{8}\z/',$value)?$value:'';
+        return InvoiceTocReplyParser::validSupplier($value)?$value:'';
     }
 
     /** Include terminal entries, earlier manual sends, all issue months, and portal entries with unknown suppliers. */
@@ -133,7 +134,9 @@ final class InvoiceTocBatchReply
             $used[$batch][$id]=$accepted?'toc_accepted':'toc_review';$assigned[$i]=true;
             if ($batches[$batch][$id]['active'] || $accepted) $decisions[$id]=['state'=>$used[$batch][$id],'basis'=>'individual',
                 'prior_email'=>$batches[$batch][$id]['active']?null:$batch,
-                'reason'=>$accepted?'':(isset($conflictingRows[$i])?'toc_reply_batch_conflict':'toc_provider_preparing')];
+                'reason'=>$accepted?'':(isset($conflictingRows[$i])?'toc_reply_batch_conflict':
+                    ($shapeValid && empty($report['unassigned']) && !$refusals && $row['status']==='pending'
+                        ?'toc_provider_archived_preparing':'toc_provider_preparing'))];
         }
         if ($identified===null) {
             if (count($possible)>1) foreach ($possible as $batch) foreach ($batches[$batch] as $id=>$m) {

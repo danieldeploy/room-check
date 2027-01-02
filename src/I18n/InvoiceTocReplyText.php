@@ -58,6 +58,7 @@ final class InvoiceTocReplyText
         'receipt_retained_replies' => ['Releitura das respostas guardadas do TOConline','Retained TOConline reply check'],
         'receipt_finished_pending' => ['Finalizado com pendências','Completed with unresolved items'],
         'toc_provider_wrong_recipient' => ['O TOConline informou que este documento não pertence à empresa destinatária. Confira o comprador no PDF e a empresa no TOConline.', 'TOConline reported that this document does not belong to the recipient company. Check the buyer on the PDF and the company in TOConline.'],
+        'toc_provider_archived_preparing' => ['Arquivada — fatura de compra em preparação no TOConline', 'Archived — purchase invoice being prepared in TOConline'],
         'toc_provider_preparing' => ['O TOConline indicou que uma fatura deste fornecedor ainda está em preparação. Aguarde a referência definitiva e confira-a no arquivo.', 'TOConline reported that an invoice from this supplier is still in preparation. Wait for the final reference and check it in the archive.'],
         'toc_preparation_expired' => ['O TOConline indicou que uma fatura deste fornecedor estava em preparação. O prazo terminou sem referência definitiva. Confira as faturas no arquivo TOConline.', 'TOConline reported that an invoice from this supplier was in preparation. The deadline passed without a final reference. Check the invoices in the TOConline archive.'],
     ];

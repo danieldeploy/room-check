@@ -45,3 +45,8 @@ pg(InvoiceReceiptReport::summary([$inPreparation])['errors']===[],'Normal provid
 $inPreparation['toc_deadline']=$now-1;
 pg(InvoiceReceiptReport::progress(['documents'=>[$inPreparation]],true,$now)['state']==='receipt_finished_pending','Preparation deadline ends automatic work');
 pg(InvoiceReceiptReport::summary([$inPreparation])['errors']===['toc_preparation_expired'],'Overdue preparation retains its actual reason');
+
+$inPreparation['delivery_reason']='toc_provider_archived_preparing';
+pg(InvoiceReceiptReport::summary([$inPreparation])['errors']===[] && !InvoiceReceiptReport::resolved($inPreparation),
+    'An exact archived purchase stays visible without a false acceptance or an expiry error');
+pg(InvoiceReceiptReport::canStart(['documents'=>[$inPreparation]],true),'Archived purchase does not block a new run');
