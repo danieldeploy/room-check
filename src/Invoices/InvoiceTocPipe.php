@@ -9,7 +9,7 @@ final class InvoiceTocPipe
 {
     public const PROVIDER_SENDER='no_reply@toconline.pt';
     public const MAX_BYTES=262144;
-    public const CORRELATION_VERSION=3;
+    public const CORRELATION_VERSION=4;
     public function __construct(private readonly InvoiceVault $vault) {}
 
     /** Exim's pipe transport may prepend one Unix mailbox From_ envelope line.

@@ -211,7 +211,7 @@ final class InvoiceToconline
     private static function protectedReview(array $entry): bool
     {
         return ($entry['state']??'')==='toc_review' && in_array($entry['receipt_review_reason']??'',
-            ['toc_provider_preparing','toc_reply_unassigned_refusal'],true);
+            ['toc_provider_preparing','toc_provider_archived_preparing','toc_reply_unassigned_refusal'],true);
     }
 
     private static function recordBatchDecision(array &$entry,array $decision,string $hash,int $signedAt): void
@@ -219,7 +219,7 @@ final class InvoiceToconline
         $outcome=$decision['state'];
         $open=in_array($entry['state'],['toc_sending','toc_submitted','toc_uncertain','toc_no_confirmation','toc_review'],true);
         if ($outcome==='toc_review' && ($signedAt<($entry['receipt_signed_at']??0)
-            || (self::protectedReview($entry) && !in_array($decision['reason'],['toc_provider_preparing','toc_reply_unassigned_refusal'],true)))) return;
+            || (self::protectedReview($entry) && !in_array($decision['reason'],['toc_provider_preparing','toc_provider_archived_preparing','toc_reply_unassigned_refusal'],true)))) return;
         if ($open) {
             $entry['state']=$outcome;
             if (($entry['receipt_hash']??'')!==$hash || empty($entry['receipt_received_at'])) $entry['receipt_received_at']=gmdate('c');
@@ -329,7 +329,7 @@ final class InvoiceToconline
         if (!$tokens[1] && ($proof['outcome']??'')==='toc_accepted'
             && ($auth['verified']??false)===true && ($auth['code']??'')==='verified'
             && ($auth['recipient']??'')===strtolower($settings['sender']) && $signedAt
-            && preg_match('/\A[125689][0-9]{8}\z/',(string)($purchase['issuer_nif']??''))
+            && InvoiceTocReplyParser::validSupplier((string)($purchase['issuer_nif']??''))
             && ($purchase['invoice_number']??'')!=='' && $this->vault->has('receipts-workflow.enc')) {
             $documents=$this->vault->read('receipts-workflow.enc')['documents']??[];
             foreach ($ledger as $entry) {

@@ -23,7 +23,13 @@ final class InvoiceTocReplyParser
     ];
     private const FILENAME='[\pL\pN._-]+\.(?:pdf|jpe?g)';
     private const UNKNOWN_HEADING='~\A(?:Ficheiros|Documentos|Estado|Resultado|Foram)\b[^:\r\n]{0,180}:~iu';
-    private const NIF='[125689][0-9]{8}';
+    private const NIF='[1235689][0-9]{8}';
+
+    /** Supplier syntax only. Buyer and authenticated recipient checks remain separate. */
+    public static function validSupplier(string $value): bool
+    {
+        return preg_match('/\A'.self::NIF.'\z/',$value)===1;
+    }
     private const INVOICE='[A-Z0-9]{1,8}[ ]+[A-Z0-9][A-Z0-9 ._/-]{0,99}';
 
     /** Bare filename lists are restricted to the established success subject. */

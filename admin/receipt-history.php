@@ -26,7 +26,11 @@ $buyerIssue=InvoiceReceiptAnalysis::buyerIssue($d,(string)($tocSettings['nif']??
 <article class="card receipt-invoice"><h3 data-i18n-skip><?= $escape($d['name']) ?></h3>
 <p class="receipt-meta"><?php if (!empty($d['page_number'])): ?><?= $t('receipt_page') ?> <?= $escape(implode(', ',$d['pages']??[(int)$d['page_number']])) ?> / <?= (int)$d['page_count'] ?> | <?php endif; ?><?= $t('receipt_expected') ?>: <span data-i18n-skip><?= $escape(InvoiceReceiptReport::displayDate($d['expected_period']??'',true)) ?></span></p>
 <?php if (!$categoryReview): ?><p class="receipt-meta"><?= $t('receipt_company') ?> : <span data-i18n-skip><?= $escape($d['issuer_name']??'') ?: $t('receipt_unknown_issuer') ?></span> | <?= $t('receipt_number_date') ?>: <span data-i18n-skip><?= $escape($d['invoice_number']??'') ?> <?= !empty($d['issued_on'])?'('.$escape(str_replace([' (',')'],[' ',''],InvoiceReceiptReport::displayDate($d['issued_on']))).')':'' ?></span></p><?php endif; ?>
+<?php if (InvoiceReceiptReport::archivedPreparing($d)): ?>
+<p class="receipt-meta"><mark><?= $t('toc_provider_archived_preparing') ?></mark></p>
+<?php else: ?>
 <p class="receipt-meta"><?php if (($d['stage']??'')==='archived' && ($d['toconline_state']??'')==='toc_accepted'): ?><?= $t('receipt_archive_confirmed') ?><?php else: ?><?= $t('receipt_stage_'.$d['stage']) ?> — <?= $t($d['toconline_state']) ?><?php endif; ?></p>
+<?php endif; ?>
 <?php $basis=InvoiceReceiptReport::confirmationLabel($d); if ($basis!==''): ?>
 <p class="receipt-meta"><?= $escape($basis) ?>
 <?php if ((!empty($d['toc_supplier_counts_known']) || !empty($d['toc_supplier_unambiguous'])) && ($d['toc_confirmation_basis']??'')!=='batch' && isset($d['toc_supplier_total'],$d['toc_supplier_confirmed'])): ?> · <?= strtr($t('toc_batch_fiscal_counts'),['{confirmed}'=>(int)$d['toc_supplier_confirmed'],'{total}'=>(int)$d['toc_supplier_total']]) ?><?php endif; ?></p><?php endif; ?>
@@ -34,7 +38,7 @@ $buyerIssue=InvoiceReceiptAnalysis::buyerIssue($d,(string)($tocSettings['nif']??
 <?php if ($reviewable): ?><p class="alert receipt-review-issues"><?= implode(' | ',array_map($t,InvoiceReceiptAnalysis::reviewIssues($d,(string)($tocSettings['nif']??'')))) ?></p>
 <?php elseif (!empty($d['error'])): ?><p class="alert"><?= $t($d['error']) ?></p><?php endif; ?>
 <?php if (($d['toconline_state']??'')==='toc_rejected'): ?><p class="alert receipt-block"><?= $t(in_array($d['delivery_reason']??'',['toc_provider_format','toc_provider_count','toc_provider_size','toc_provider_wrong_recipient'],true)?$d['delivery_reason']:'toc_batch_refusal_unknown') ?> <?= $t('toc_batch_compare') ?></p><?php endif; ?>
-<?php if (($d['toconline_state']??'')==='toc_review'): ?>
+<?php if (($d['toconline_state']??'')==='toc_review' && !InvoiceReceiptReport::archivedPreparing($d)): ?>
 <?php if (InvoiceReceiptReport::preparing($d)): ?><p><?= $t('toc_provider_preparing') ?></p>
 <?php elseif (($d['delivery_reason']??'')==='toc_provider_preparing'): ?><p class="alert receipt-block"><?= $t('toc_preparation_expired') ?></p>
 <?php else: ?><p class="alert receipt-block"><?= $escape(InvoiceTocReplyText::get($d['delivery_reason']??'')) ?> <?= $t('toc_batch_compare') ?></p><?php endif; ?>

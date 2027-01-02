@@ -111,10 +111,10 @@ try {
  $oldMail=$parserMail($html,type:'html');
  $new=InvoiceTocPipe::parse($oldMail);
  $queueName='toc-pipe-'.$new['hash'].'.enc';
- $old=['from'=>$new['from'],'text'=>'','hash'=>$new['hash'],'outcome'=>'toc_review','received_at'=>gmdate('c'),
+ $old=['correlation_version'=>3,'from'=>$new['from'],'text'=>'','hash'=>$new['hash'],'outcome'=>'toc_review','received_at'=>gmdate('c'),
        'authentication'=>['code'=>'verified','verified'=>true]];
  $vault->save($queueName,$old);
- $status=$vault->read('toconline-pipe-status.enc');$status['recent'][]=$new['hash'];$vault->save('toconline-pipe-status.enc',$status);
+ $status=$vault->read('toconline-pipe-status.enc');$status['recent'][]=$new['hash'].':reply-v3:verified';$vault->save('toconline-pipe-status.enc',$status);
  $pipe->enqueue($oldMail);
  $saved=$vault->read($queueName);
  pipeCheck($saved['authentication']===$old['authentication'] && $saved['batch_reply']===$new['batch_reply'],'recovered raw bytes upgrade old queued projection without losing verified proof');
@@ -141,3 +141,8 @@ try {
 }
 
 
+
+foreach (['300000001'=>true,'30000001'=>false,'000000001'=>false] as $supplier=>$ok) {
+    $reply=InvoiceTocReplyParser::read("Ficheiros arquivados e associados automaticamente a faturas de compra:\nFornecedor NIF: $supplier Fornecedor: Demo e-Fatura: FS A/1 Fatura de compra: FC A/1",InvoiceTocReplyParser::SUCCESS_SUBJECT);
+    pipeCheck((count($reply['purchases'])===1)===$ok,'Supplier NIF shape for purchase rows');
+}

@@ -10,7 +10,7 @@ try {
     $vault->save('toconline-settings.enc',$settings);
     $now=time();$auth=['verified'=>true,'code'=>'verified','recipient'=>$settings['sender'],'signed_at'=>gmdate('c',$now)];
     $ledger=[];$docs=[];$key=static fn(string $id)=>hash('sha256',$id);
-    $mail=$key('first-send');$issuer='500000001';$other='500000002';
+    $mail=$key('first-send');$issuer='300000001';$other='500000002';
     $add=function(string $id,string $nif,string $number,string $batch,string $state='toc_submitted',int $offset=-700) use (&$ledger,&$docs,$key,$settings,$now):void {
         $docs[$id]=['id'=>$id,'company_nif'=>$settings['nif'],'issuer_nif'=>$nif,'invoice_number'=>$number,'toconline_state'=>$state];
         $ledger[$key($id)]=['nif'=>$settings['nif'],'sender'=>$settings['sender'],'document_id'=>'receipt:'.$id,
@@ -58,7 +58,7 @@ try {
         && $d['receipt:three']['state']==='toc_review' && $d['receipt:three']['toc_supplier_confirmed']===1 && $d['receipt:three']['reason']==='toc_provider_preparing'
         && $d['receipt:four']['reason']==='toc_provider_preparing','an unattributed pending row protects every possible supplier file from another send');
     $pending['purchases'][3]['invoice_number']='FR LOCAL/4';$d=$decide($pending);
-    batchCheck($d['receipt:four']['reason']==='toc_provider_preparing' && $d['receipt:three']['state']==='toc_accepted','specifically identified pending leaves the proven sibling accepted');
+    batchCheck($d['receipt:four']['reason']==='toc_provider_archived_preparing' && $d['receipt:three']['state']==='toc_accepted','specifically identified pending leaves the proven sibling accepted');
     $incomplete=$mixed;array_shift($incomplete['purchases']);
     $d=$decide($incomplete);batchCheck($d['receipt:one']['state']==='toc_review' && $d['receipt:two']['toc_supplier_confirmed']===1 && $d['receipt:two']['toc_supplier_counts_known'],'one anonymous positive cannot select a copy');
     $refusal=$incomplete;$refusal['unassigned']=1;$refusal['refusals']=[['state'=>'toc_rejected','issuer_nif'=>'']];

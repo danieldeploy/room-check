@@ -80,6 +80,7 @@ trait InvoiceTocBatchReview
             $eligible=$archived && in_array($state,['toc_review','toc_no_confirmation','toc_submitted','toc_uncertain','toc_sending'],true);
             $mature=in_array($state,['toc_no_confirmation','toc_review','toc_rejected'],true) || strtotime($entry['attempted_at'])<=time()-1800;
             $reason=self::deliveryReason($entry);
+            if ($reason==='toc_provider_archived_preparing') $eligible=$mature=false;
             if ($reason==='toc_provider_preparing' && strtotime($entry['attempted_at'])>time()-1800) $mature=false;
             $resend=$eligible && $mature && $sendEnabled && ($doc['format']??'')==='pdf' && !empty($doc['issued_on'])
                 && !str_starts_with($reason,'toc_provider_') && $reason!=='toc_reply_unassigned_refusal';

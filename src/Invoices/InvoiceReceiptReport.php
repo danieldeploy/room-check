@@ -29,6 +29,11 @@ final class InvoiceReceiptReport
         return in_array($d['toconline_state']??'',['toc_existing','toc_duplicate_local'],true)
             && ($d['stage']??'')==='duplicate_trashed';
     }
+    public static function archivedPreparing(array $d): bool
+    {
+        return ($d['stage']??'')==='archived' && ($d['toconline_state']??'')==='toc_review'
+            && ($d['delivery_reason']??'')==='toc_provider_archived_preparing';
+    }
     public static function preparing(array $d,?int $now=null): bool
     {
         return ($d['toconline_state']??'')==='toc_review' && ($d['delivery_reason']??'')==='toc_provider_preparing'
@@ -176,7 +181,7 @@ final class InvoiceReceiptReport
                 }
             }
             $error=(string)($document['error']??'');
-            if ($error==='' && !self::preparing($document) && in_array($document['toconline_state']??'', ['toc_rejected','toc_review','toc_no_confirmation'],true)) {
+            if ($error==='' && !self::archivedPreparing($document) && !self::preparing($document) && in_array($document['toconline_state']??'', ['toc_rejected','toc_review','toc_no_confirmation'],true)) {
                 $error=($document['delivery_reason']??'')==='toc_provider_preparing'?'toc_preparation_expired':$document['toconline_state'];
             }
             if ($error==='' && ($document['stage']??'')==='failed') $error='receipt_failed';
