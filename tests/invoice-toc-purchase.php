@@ -4,10 +4,10 @@ require_once dirname(__DIR__).'/src/Invoices/InvoiceTocPipe.php';
 require_once dirname(__DIR__).'/src/Invoices/InvoiceToconline.php';
 require_once dirname(__DIR__).'/src/Invoices/InvoiceReceipts.php';
 function purchaseCheck(bool $v,string $why):void{if(!$v)throw new RuntimeException($why);}
-$body='Ficheiros arquivados e associados automaticamente a faturas de compra: Fornecedor NIF: 500000000 Fornecedor: Synthetic Supplier e-Fatura: FR TEST/101 Fatura de compra: FC TEST/7 (*) (*) Fatura criada automaticamente via QRCode';
+$body='Ficheiros arquivados e associados automaticamente a faturas de compra: Fornecedor NIF: 300000001 Fornecedor: Synthetic Supplier e-Fatura: FR TEST/101 Fatura de compra: FC TEST/7 (*) (*) Fatura criada automaticamente via QRCode';
 $mail="From: no_reply@toconline.pt\r\nTo: test@welcomehostel.pt\r\nSubject: Ficheiros arquivados com sucesso - Active Lines, Lda\r\nContent-Type: text/plain; charset=UTF-8\r\n\r\n".$body;
 $p=InvoiceTocPipe::parse($mail);
-purchaseCheck(($p['purchase_identity']??[])===['issuer_nif'=>'500000000','invoice_number'=>'FR TEST/101'],'observed automatic purchase template preserves exact fiscal identity');
+purchaseCheck(($p['purchase_identity']??[])===['issuer_nif'=>'300000001','invoice_number'=>'FR TEST/101'],'observed automatic purchase template preserves exact fiscal identity');
 purchaseCheck($p['outcome']==='toc_accepted'&&$p['text']==='','new template is classified without fabricating filename correlation');
 purchaseCheck(!str_contains(json_encode($p),'Synthetic Supplier'),'only necessary fields retained');
 purchaseCheck(empty(InvoiceTocPipe::parse($mail.' '.$body)['purchase_identity']),'multiple invoice rows are ambiguous');
@@ -16,7 +16,7 @@ $several=InvoiceTocPipe::parse($mail.' '.substr(str_replace(['TEST/101','TEST/7'
 purchaseCheck(array_column($several['purchase_identities'],'invoice_number')===['FR TEST/101','FR TEST/102'],'distinct rows keep their own supplier and fiscal numbers');
 purchaseCheck(empty(InvoiceTocPipe::parse($mail.' Fornecedor NIF: missing')['purchase_identities']),'an incomplete fiscal row prevents implicit acceptance');
 $html=str_replace('Content-Type: text/plain; charset=UTF-8','Content-Type: text/html; charset=UTF-8',$mail);
-$html=str_replace($body,'<p>Ficheiros arquivados e associados automaticamente a faturas de compra:</p><table><tr><td>Fornecedor NIF:</td><td>500000000</td></tr><tr><td>Fornecedor:</td><td>Synthetic Supplier</td></tr><tr><td>e-Fatura:</td><td>FR TEST/101</td></tr><tr><td>Fatura de compra:</td><td>FC TEST/7 (*)</td></tr></table><p>(*) Fatura criada automaticamente via QRCode</p>',$html);
+$html=str_replace($body,'<p>Ficheiros arquivados e associados automaticamente a faturas de compra:</p><table><tr><td>Fornecedor NIF:</td><td>300000001</td></tr><tr><td>Fornecedor:</td><td>Synthetic Supplier</td></tr><tr><td>e-Fatura:</td><td>FR TEST/101</td></tr><tr><td>Fatura de compra:</td><td>FC TEST/7 (*)</td></tr></table><p>(*) Fatura criada automaticamente via QRCode</p>',$html);
 purchaseCheck(InvoiceTocPipe::parse($html)['purchase_identity']===$p['purchase_identity'],'HTML table cells without source newlines retain fiscal boundaries');
 purchaseCheck((InvoiceTocPipe::parse(str_replace('Fornecedor NIF:','Fornecedor&nbsp;NIF:',$html))['purchase_identity']??[])===$p['purchase_identity'],'provider nonbreaking HTML spaces keep exact fiscal identity');
 purchaseCheck((InvoiceTocPipe::parse(str_replace('FR TEST/101','1 TEST/101',$mail))['purchase_identity']['invoice_number']??'')==='1 TEST/101','numeric fiscal series stays an exact complete identifier');
@@ -26,7 +26,7 @@ try {
  $v=new InvoiceVault($dir);$pdo=new PDO('sqlite::memory:');$toc=new InvoiceToconline($pdo,$v,new stdClass());
  $v->save('toconline-settings.enc',['nif'=>'500000000','sender'=>'test@welcomehostel.pt','enabled'=>true,'pilot_verified'=>true]);
  $key=str_repeat('a',64);$entry=['document_id'=>'receipt:synthetic','nif'=>'500000000','sender'=>'test@welcomehostel.pt','state'=>'toc_submitted','attempted_at'=>gmdate('c',time()-60)];
- $doc=['id'=>'synthetic','issuer_nif'=>'500000000','company_nif'=>'500000000','invoice_number'=>'FR TEST/101','issued_on'=>'2026-04-01','toconline_state'=>'toc_submitted'];
+ $doc=['id'=>'synthetic','issuer_nif'=>'300000001','company_nif'=>'500000000','invoice_number'=>'FR TEST/101','issued_on'=>'2026-04-01','toconline_state'=>'toc_submitted'];
  $v->save('toconline-ledger.enc',[$key=>$entry]);$v->save(InvoiceReceipts::FILE,['documents'=>['synthetic'=>$doc]]);
  $auth=['verified'=>true,'code'=>'verified','recipient'=>'test@welcomehostel.pt','signed_at'=>gmdate('c')];
  $proof=['authentication'=>$auth,'outcome'=>$p['outcome'],'purchase_identity'=>$p['purchase_identity']];
