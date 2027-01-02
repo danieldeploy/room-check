@@ -35,3 +35,9 @@ Reviewers can reprocess an unsent single-page PDF using the existing Drive copy.
 Due QR rereads take priority over moving ready siblings within the same retry priority. This lets the existing attachment and hourly limits apply to grouped messages. Future retries remain independent.
 
 Signed TOConline replies use one supplier format for individual and grouped purchases, including prefix 3. Projection v4 revisits retained mail through the existing verified recovery path. An exact supplier and invoice match with an archived purchase in preparation remains pending a definitive reply without an expiry alert or resend. Supplier-only ambiguity still requires review. This changes neither buyer eligibility nor the sending queue.
+
+### Paper receipts without decoded QR
+
+For an automatic Gemini match, read only the extracted invoice through Drive OCR before archiving. Keep the original result and bind the second reading to the file digest. Retain the existing explicit buyer review when evidence is missing, contradictory or indicates a final consumer. Both the first and subsequent email attachments require the check. Never resubmit previously delivered documents for this change.
+
+A signed refusal with one matching attachment token retains its individual reason. A final rejection alone does not open a batch card. Reserve comparison for unresolved outcomes. Identified purchases awaiting preparation keep their own status.

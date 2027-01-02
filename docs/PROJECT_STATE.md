@@ -65,3 +65,7 @@ definitive result can still resolve the purchase.
 ### Historical refusal audit
 
 The temporary TOConline diagnostic reads one fixed historical hour via WHM. It isolates wrong-recipient sections and seals structured evidence only. No raw mail is logged. It expires on 2027-01-03 at 12:00 UTC. No delivery, reconciliation or invoice state changes are performed by this audit.
+
+## Paper receipt verification
+
+Unambiguous provider refusals appear individually. The buyer check now uses independent Drive OCR when a Gemini-only purchase would automatically pass. Rebuild the local source map with Graphify 0.9.130 and tree-sitter-php on PATH using `python3 tools/invoice_graph.py`. Query with `graphify explain verifyPrintedBuyer --graph graphify-out/invoices/graph.json`.

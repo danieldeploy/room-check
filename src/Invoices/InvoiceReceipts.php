@@ -144,6 +144,7 @@ final class InvoiceReceipts
     /** Conservative OCR: explicit issue-date labels, one invoice identity and the configured recipient NIF. */
     public static function classify(string $text,string $nif): ?array
     {
+        if (InvoiceReceiptAnalysis::printedBuyer($text,'')==='999999990') return null;
         if (!preg_match('/(?:cliente|adquirente|customer|client)[^\n]{0,100}(?:\n[^\n]{0,100}){0,4}?(?<!\d)'.preg_quote($nif,'/').'(?!\d)/iu',$text)) return null;
         preg_match_all('/(?:data\s*(?:de\s*)?(?:emiss[aã]o|documento|fatura)|invoice\s*date|issue\s*date)\s*[:\-]?\s*(\d{4}[-\/]\d{2}[-\/]\d{2}|\d{2}[\/.-]\d{2}[\/.-]\d{4})(?!\d)/iu',$text,$m);
         $dates=[];
@@ -197,7 +198,7 @@ final class InvoiceReceipts
         if (!$missing && InvoiceReceiptAnalysis::reviewFields($d)) throw new RuntimeException('receipt_review_required');
         if ($buyerConfirmed && !InvoiceReceiptAnalysis::buyerAccepted($d,$settings['nif'])) {
             $d['company_confirmation']=['nif'=>$settings['nif'],'document_id'=>$id,'sha256'=>$d['sha256'],
-                'extracted_nif'=>$d['company_nif']??'','actor'=>$actor,'at'=>gmdate('c')];
+                'extracted_nif'=>InvoiceReceiptAnalysis::buyerValue($d),'actor'=>$actor,'at'=>gmdate('c')];
         }
         if (!$missing && !InvoiceReceiptAnalysis::buyerAccepted($d,$settings['nif'])) throw new RuntimeException('receipt_review_required');
         if (isset($d['fiscal_status']) && $d['fiscal_status']!=='N') throw new RuntimeException('receipt_fiscal_review');
@@ -218,7 +219,7 @@ final class InvoiceReceipts
             || !in_array($d['format']??'',['pdf','jpg'],true) || !empty($d['children'])
             || !$this->toc->receiptUnsent($id) || InvoiceReceiptAnalysis::buyerAccepted($d,$nif)) throw new RuntimeException('receipt_review_required');
         $d['company_confirmation']=['nif'=>$nif,'document_id'=>$id,'sha256'=>$d['sha256'],
-            'extracted_nif'=>$d['company_nif']??'','actor'=>$actor,'at'=>gmdate('c')];
+            'extracted_nif'=>InvoiceReceiptAnalysis::buyerValue($d),'actor'=>$actor,'at'=>gmdate('c')];
         $d['error']=InvoiceReceiptAnalysis::reviewReason($d,$nif);$d['review_reason']=$d['error'];
         if ($d['error']!=='') throw new RuntimeException($d['error']);
         $d['stage']=$d['error']===''?'ready':'review';
@@ -848,6 +849,42 @@ final class InvoiceReceipts
         }
         $path=$this->pagePath($d); if (is_file($path)) unlink($path);
     }
+    private function readOcr(string $id,array &$d,string $pdf): ?string
+    {
+        if (!empty($d['ocr_creating']) && empty($d['ocr_id'])) {
+            $d['ocr_id']=$this->drive->findReceiptOcr($id,$d['source']);
+            if (!$d['ocr_id']) { return null; }
+            $this->put($id,$d);
+        }
+        if (empty($d['ocr_id'])) {
+            $d['ocr_creating']=true; $this->put($id,$d); // Unknown creation outcome is never blindly repeated.
+            $d['ocr_id']=$this->drive->createReceiptOcr($pdf,$id,$d['source'],$d['mimeType']); $this->put($id,$d);
+        }
+        return $this->drive->receiptOcrText($d['ocr_id']);
+    }
+
+    private function verifyPrintedBuyer(string $id,array &$d,string $nif): bool
+    {
+        if (InvoiceReceiptAnalysis::requiresBuyerRead($d,$nif)) {
+            $text=$this->readOcr($id,$d,$this->sourceBytes($d));
+            $d['buyer_read']=['sha256'=>$d['sha256'],'nif'=>$text===null?'':InvoiceReceiptAnalysis::printedBuyer($text,$d['issuer_nif']??''),
+                'at'=>gmdate('c'),'uncertain'=>$text===null];
+            $this->put($id,$d);
+        }
+        if (empty($d['buyer_read']) || ($d['data_source']??'')!=='gemini') return true;
+        if (!empty($d['ocr_id']) && empty($d['ocr_cleaned'])) {
+            $this->drive->trashReceiptOcr($d['ocr_id'],$id);
+            $d['ocr_cleaned']=true;
+            $this->put($id,$d);
+        }
+        if (InvoiceReceiptAnalysis::buyerAccepted($d,$nif)) return true;
+        $d['review_reason']=!empty($d['buyer_read']['uncertain'])?'receipt_ocr_uncertain':InvoiceReceiptAnalysis::buyerIssue($d,$nif);
+        $d['stage']=empty($d['pending_parent']) && empty($d['archived_at'])?'preserving':'review';
+        $d['error']=$d['stage']==='review'?$d['review_reason']:'';
+        $this->put($id,$d);
+        return false;
+    }
+
     private function process(string $id,array $d,bool $allowSend): void
     {
         if ($d['stage']==='reading' && !empty($d['qr_recheck'])) {
@@ -948,16 +985,8 @@ final class InvoiceReceipts
         }
         if (in_array($d['stage'],['queued','reading'],true)) {
             $pdf=$this->sourceBytes($d); $d['sha256']=hash('sha256',$pdf); $d['stage']='reading'; $this->put($id,$d);
-            if (!empty($d['ocr_creating']) && empty($d['ocr_id'])) {
-                $d['ocr_id']=$this->drive->findReceiptOcr($id,$d['source']);
-                if (!$d['ocr_id']) { $d['stage']='review'; $d['error']='receipt_ocr_uncertain'; $this->put($id,$d); return; }
-                $this->put($id,$d);
-            }
-            if (empty($d['ocr_id'])) {
-                $d['ocr_creating']=true; $this->put($id,$d); // Unknown creation outcome is never blindly repeated.
-                $d['ocr_id']=$this->drive->createReceiptOcr($pdf,$id,$d['source'],$d['mimeType']); $this->put($id,$d);
-            }
-            $text=$this->drive->receiptOcrText($d['ocr_id']);
+            $text=$this->readOcr($id,$d,$pdf);
+            if ($text===null) { $d['stage']='review'; $d['error']='receipt_ocr_uncertain'; $this->put($id,$d); return; }
             $settings=$this->toc->settings(); InvoiceToconline::destination($settings['nif']);
             $d['issuer_name']=self::issuerName($text);
             $result=self::classify($text,$settings['nif']); unset($text,$pdf);
@@ -967,6 +996,7 @@ final class InvoiceReceipts
             $this->put($id,$d);
         }
         if (in_array($d['stage'],['ready','moving'],true)) {
+            if (!$this->verifyPrintedBuyer($id,$d,$this->toc->settings()['nif'])) return;
             if (empty($d['drive_parent']) && $this->localDuplicateSafe($d,$this->status()['documents'])) {
                 $d['stage']='duplicate_trashed';$d['duplicate_skipped_at']=gmdate('c');$d['error']='';$this->put($id,$d);return;
             }
@@ -981,7 +1011,9 @@ final class InvoiceReceipts
                 foreach ($layout as $names) $parent=$folders->folder($parent,$names);
                 $d['drive_parent']=$parent; $d['stage']='moving'; $this->put($id,$d);
             }
-            if (!empty($d['pending_parent'])) {
+            if (!empty($d['archived_at'])) {
+                $this->drive->verifiedReceipt($d);
+            } elseif (!empty($d['pending_parent'])) {
                 $this->drive->moveReceipt($d); $this->drive->verifiedReceipt($d);
             } elseif (!empty($d['source_id'])) {
                 $this->sourceBytes($d); $path=$this->pagePath($d);
@@ -1004,6 +1036,7 @@ final class InvoiceReceipts
         if ($d['stage']==='archived') {
             if (in_array($d['toconline_state'],['pending','toc_retry'],true)) {
                 if (!$allowSend || !empty($d['duplicate_keeper'])) return;
+                if (!$this->verifyPrintedBuyer($id,$d,$this->toc->settings()['nif'])) return;
                 $this->toc->submitReceipt($d,$this->status()['documents']);
             }
             $d=$this->status()['documents'][$id];

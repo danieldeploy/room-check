@@ -589,7 +589,7 @@ final class InvoiceToconline
     {
         $settings=$this->settings();
         if (empty($settings['enabled']) || empty($settings['pilot_verified'])) return;
-        if (($d['stage']??'')!=='archived' || empty($d['issued_on']) || !InvoiceReceiptAnalysis::buyerAccepted($d,$settings['nif'])) throw new RuntimeException('toc_ineligible');
+        if (($d['stage']??'')!=='archived' || empty($d['issued_on']) || InvoiceReceiptAnalysis::requiresBuyerRead($d,$settings['nif']) || !InvoiceReceiptAnalysis::buyerAccepted($d,$settings['nif'])) throw new RuntimeException('toc_ineligible');
         $id='receipt:'.$d['id']; $ledger=$this->ledger();
         $identity=self::receiptKey($d,$settings['nif']);
         // Each new scan gets its own external verdict. Repeated clicks on this ID never resend.
@@ -603,7 +603,7 @@ final class InvoiceToconline
             $first=$doc['id']===$d['id'];
             if (!$first && (($doc['stage']??'')!=='archived' || !in_array($doc['toconline_state']??'',['pending','toc_retry'],true)
                 || !empty($doc['duplicate_keeper']) || ($doc['next_attempt']??0)>time() || empty($doc['issued_on'])
-                || !InvoiceReceiptAnalysis::buyerAccepted($doc,$settings['nif']))) continue;
+                || InvoiceReceiptAnalysis::requiresBuyerRead($doc,$settings['nif']) || !InvoiceReceiptAnalysis::buyerAccepted($doc,$settings['nif']))) continue;
             $key=self::receiptKey($doc,$settings['nif']);
             if (isset($ledger[$key])) continue;
             if (!self::fits($parts,(int)$doc['size'])) {

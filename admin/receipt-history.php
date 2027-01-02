@@ -37,7 +37,7 @@ $buyerIssue=InvoiceReceiptAnalysis::buyerIssue($d,(string)($tocSettings['nif']??
 <?php if (InvoiceReceiptReport::paperMonthMismatch($d)): ?><p class="receipt-duplicate-instruction"><?= strtr($t('receipt_paper_month_instruction'),['{paper_invoice}'=>'<strong>'.$t('receipt_paper_invoice').'</strong>']) ?></p><?php endif; ?>
 <?php if ($reviewable): ?><p class="alert receipt-review-issues"><?= implode(' | ',array_map($t,InvoiceReceiptAnalysis::reviewIssues($d,(string)($tocSettings['nif']??'')))) ?></p>
 <?php elseif (!empty($d['error'])): ?><p class="alert"><?= $t($d['error']) ?></p><?php endif; ?>
-<?php if (($d['toconline_state']??'')==='toc_rejected'): ?><p class="alert receipt-block"><?= $t(in_array($d['delivery_reason']??'',['toc_provider_format','toc_provider_count','toc_provider_size','toc_provider_wrong_recipient'],true)?$d['delivery_reason']:'toc_batch_refusal_unknown') ?> <?= $t('toc_batch_compare') ?></p><?php endif; ?>
+<?php if (($d['toconline_state']??'')==='toc_rejected'): ?><p class="alert receipt-block"><?= $t(in_array($d['delivery_reason']??'',['toc_provider_format','toc_provider_count','toc_provider_size','toc_provider_wrong_recipient'],true)?$d['delivery_reason']:'toc_batch_refusal_unknown') ?></p><?php endif; ?>
 <?php if (($d['toconline_state']??'')==='toc_review' && !InvoiceReceiptReport::archivedPreparing($d)): ?>
 <?php if (InvoiceReceiptReport::preparing($d)): ?><p><?= $t('toc_provider_preparing') ?></p>
 <?php elseif (($d['delivery_reason']??'')==='toc_provider_preparing'): ?><p class="alert receipt-block"><?= $t('toc_preparation_expired') ?></p>
@@ -73,7 +73,7 @@ foreach ($previewOptions as $previewKind=>$previewLabel): ?>
 <?php if ($canRun && $d['stage']==='failed'): ?><form method="post"><input type="hidden" name="csrf_token" value="<?= $escape(Csrf::token()) ?>"><input type="hidden" name="id" value="<?= $escape($id) ?>"><input type="hidden" name="action" value="retry"><div class="form-actions"><button class="primary-button" type="submit"><?= $t('receipt_retry') ?></button></div></form><?php endif; ?>
 <?php if ($reviewable): ?>
 <?php if ($buyerIssue!==''): ?>
-<p><?= $t('receipt_buyer_nif') ?>: <span data-i18n-skip><?= $escape($d['company_nif']??'') ?: $t('receipt_unknown_data') ?></span></p>
+<p><?= $t('receipt_buyer_nif') ?>: <span data-i18n-skip><?= $escape(InvoiceReceiptAnalysis::buyerValue($d)) ?: $t('receipt_unknown_data') ?></span></p>
 <?php if ($buyerAccepted): ?><p><?= $t('receipt_buyer_confirmed') ?></p><?php endif; ?>
 <?php if ($canReview && !$buyerAccepted && InvoiceReceiptAnalysis::discardable($d)): ?>
 <details class="document-disclosure"><summary><?= $t('receipt_delete') ?></summary>

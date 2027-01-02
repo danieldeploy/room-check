@@ -13,6 +13,10 @@ try {
     $pdo->exec('CREATE TABLE invoice_document_delivery(document_id INTEGER,toconline_state TEXT); CREATE TABLE invoice_drive_folders(path_key TEXT PRIMARY KEY,drive_id TEXT,parent_id TEXT,name TEXT)');
     $drive=new class {
         public array $files=[],$trashed=[],$moved=[];public bool $denyTrash=false;
+        public string $ocrText=''; public int $reads=0;
+        function createReceiptOcr($bytes,$id,$parent,$mime):string {return 'ocr-test';}
+        function receiptOcrText($id):string { $this->reads++;return $this->ocrText; }
+        function trashReceiptOcr($ocr,$id):void {}
         function receiptsAuthorized():bool{return true;} function connect():void{}
         function verifiedReceipt($d):string{return $this->files[$d['id']];}
         function moveReceipt($d):void{$this->moved[]=$d['id'];}
@@ -103,6 +107,29 @@ try {
             'invoice_number'=>'FT TEST/1','issued_on'=>'2026-04-02','total'=>'10.00','complete'=>false,'uncertain'=>false];
         $manifest=InvoiceReceiptAnalysis::validate(['groups'=>[$group]],['count'=>1,'pages'=>[['number'=>1,'qr'=>[]]]],'500000000');
         buyerCheck($manifest['groups'][0]['review_reason']===$reason && !$manifest['groups'][0]['complete'],'Analysis keeps the specific buyer error and independent incomplete evidence');
+    }
+    foreach ([
+        'Contribuinte: Consumidor final'=>'receipt_buyer_consumer',
+        "NIF cliente: 500000000\nConsumidor final"=>'receipt_buyer_consumer',
+        'Fornecedor NIF: 500000000'=>'receipt_buyer_missing',
+        'NIF do adquirente: 600000000'=>'receipt_company_changed',
+        "Cliente NIF: 500000000\nContribuinte: 600000000"=>'receipt_buyer_missing',
+        'NIF Cliente: PT500 000 000'=>'',
+        "Cliente: Empresa Teste\nNIF: 500000000"=>'',
+    ] as $ocr=>$expected) {
+        $drive->ocrText=$ocr;
+        $single=array_replace($d,['data_source'=>'gemini','company_nif'=>'500000000','source'=>'month','stage'=>'ready',
+            'error'=>'','review_reason'=>'','mimeType'=>'image/jpeg']);
+        unset($single['qr_fields']);
+        $drive->files[$single['id']]=$bytes;
+        $v->save('toconline-ledger.enc',[]);
+        $v->save(InvoiceReceipts::FILE,['analysis_version'=>2,'requested'=>true,'source_cleanup_paused'=>true,'documents'=>[$single['id']=>$single]]);
+        $before=count($sent);$reads=$drive->reads;
+        $flow->run();$flow->run();
+        $out=$flow->status()['documents'][$single['id']];
+        buyerCheck($drive->reads===$reads+1 && $out['company_nif']==='500000000','independent reading preserves model evidence');
+        buyerCheck($expected==='' ? count($sent)===$before+1 : ($out['stage']==='review' && $out['error']===$expected && count($sent)===$before),'isolated receipt OCR gate '.$expected);
+        buyerCheck(InvoiceReceiptAnalysis::requiresBuyerRead(array_replace($out,['sha256'=>'changed']),'500000000'),'never reuse another PDF reading');
     }
     echo "Buyer confirmation, immutable evidence, independent blockers, single send and scoped discard passed\n";
 } finally { foreach(glob($dir.'/*')?:[] as $file)unlink($file);rmdir($dir); }
