@@ -90,6 +90,23 @@ try {
     batchCheck($receipt($mixed,$wrong)['result']==='unmatched','unverified recipient cannot consume batch evidence');
     $oldAuth=$auth;$oldAuth['signed_at']=gmdate('c',$now-5000);
     batchCheck($receipt($mixed,$oldAuth)['result']==='unmatched','reply cannot predate its batch');
+    require_once dirname(__DIR__).'/src/Invoices/InvoiceTocReplyParser.php';
+    require_once dirname(__DIR__).'/src/Invoices/InvoiceReceiptReport.php';
+    $ledger=$docs=[];$lines=['Ficheiros aceites para arquivo:'];
+    for ($i=1;$i<=20;$i++) {
+        $id='paper-'.$i;
+        $add($id,$issuer,'FS TEST/'.$i,$key('mixed-20'));
+        $docs[$id]+=['stage'=>'archived','format'=>'pdf','error'=>''];
+        if ($i!==7) $lines[]='→ receipt-'.$key($id).'.pdf';
+    }
+    $lines[]='Foram recusados os seguintes ficheiros por não pertencerem à sua empresa:';
+    $lines[]='→ receipt-'.$key('paper-7').'.pdf';
+    $store();
+    $receipt(InvoiceTocReplyParser::read(implode("\n",$lines),InvoiceTocReplyParser::SUCCESS_SUBJECT));
+    $state=$vault->read(InvoiceReceipts::FILE);
+    $pending=InvoiceReceiptReport::documents($state,'legacy','problems');
+    batchCheck(array_keys($pending)===['paper-7'] && $pending['paper-7']['delivery_reason']==='toc_provider_wrong_recipient'
+        && count(InvoiceReceiptReport::documents($state,'legacy','success'))===19,'only the named refusal needs attention even with 20 invoices from one supplier');
     echo "TOConline authenticated batch reconciliation passed\n";
 } finally {
     foreach (glob($dir.'/*')?:[] as $file) unlink($file);

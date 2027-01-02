@@ -18,3 +18,5 @@ task-*-booking-login-metadata.json
 .superpowers/
 
 invoice-runner/receipt-tools/.installed-lock
+
+/graphify-out/invoices/

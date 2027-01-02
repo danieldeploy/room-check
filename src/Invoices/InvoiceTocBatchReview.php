@@ -86,7 +86,9 @@ trait InvoiceTocBatchReview
                 && !str_starts_with($reason,'toc_provider_') && $reason!=='toc_reply_unassigned_refusal';
             if ($reason==='toc_reply_unassigned_refusal') $hasUnassignedRefusal=true;
             if ($state==='toc_rejected') $definiteRejection=true;
-            if ($live && $mature && in_array($state,['toc_review','toc_no_confirmation','toc_submitted','toc_uncertain','toc_sending','toc_rejected'],true)) $needsReview=true;
+            // A final refusal already identifies its own document. Only unresolved peers need comparison.
+            if ($live && $mature && in_array($state,['toc_review','toc_no_confirmation','toc_submitted','toc_uncertain','toc_sending'],true)
+                && $reason!=='toc_provider_preparing') $needsReview=true;
             $rows[$id]=['id'=>(string)$id,'state'=>$live?$state:$current['state'],'eligible'=>$eligible,
                 'resend_eligible'=>$resend,'assign_eligible'=>false,'assign_group_member'=>false,'resent'=>!$live];
             $group=$entry['toc_supplier_group']??'';

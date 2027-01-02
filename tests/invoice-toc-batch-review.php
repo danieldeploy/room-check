@@ -134,9 +134,12 @@ try {
     $fixture(false);$ledger=$vault->read('toconline-ledger.enc');
     foreach ($ledger as &$e) {$e['state']='toc_accepted';$e['confirmation_source']='dkim_toconline';}unset($e);
     $ledger[$key['paper-d']]['state']='toc_rejected';$ledger[$key['paper-d']]['delivery_reason']='toc_provider_wrong_recipient';
-    $vault->save('toconline-ledger.enc',$ledger);$card=$get();
-    batchCheck(count($card['documents'])===4 && !$card['all_present_eligible'] && !in_array(true,array_column($card['documents'],'resend_eligible'),true),
-        'known rejection remains visible together with all signed acceptances and has no resend action');
+    $vault->save('toconline-ledger.enc',$ledger);batchCheck(!$toc->receiptReviewBatches($manager,'p1') && !$toc->receiptReviewBatches($manager,'p2'),
+        'a named refusal alone cannot expand accepted peers into either process');
+    $toc->reconcile(time());
+    $only=InvoiceReceiptReport::documents($vault->read(InvoiceReceipts::FILE),'p2','problems');
+    batchCheck(array_keys($only)===['paper-d'] && $only['paper-d']['toconline_state']==='toc_rejected','only refused document needs attention');
+    batchCheck(!InvoiceReceiptReport::documents($vault->read(InvoiceReceipts::FILE),'p1','problems'),'accepted peers remain resolved');
     $ledger[$key['paper-d']]['state']='toc_review';$ledger[$key['paper-d']]['receipt_review_reason']='toc_provider_preparing';
     $ledger[$key['paper-d']]['attempted_at']=gmdate('c');$vault->save('toconline-ledger.enc',$ledger);
     batchCheck(!$toc->receiptReviewBatches($manager,'p2'),'signed still-preparing remains normal during the confirmation window');
@@ -148,7 +151,7 @@ try {
     batchCheck($preparing['toc_next_check']===0 && $preparing['toconline_state']==='toc_review'
         && $preparing['delivery_reason']==='toc_provider_preparing' && $preparing['toc_deadline']===$started+1800,'preparing expires with its actual reply and without resetting wait');
     $ledger[$key['paper-d']]['attempted_at']=gmdate('c',time()-1802);$vault->save('toconline-ledger.enc',$ledger);
-    $card=$get();batchCheck(!in_array(true,array_column($card['documents'],'resend_eligible'),true),'still-preparing is never treated as missing');
+    batchCheck(!$toc->receiptReviewBatches($manager,'p2'),'identified preparation is never a missing attachment');
     $ledger[$key['paper-d']]['receipt_review_reason']='toc_reply_unassigned_refusal';$vault->save('toconline-ledger.enc',$ledger);
     $card=$get();
     batchCheck(!$card['all_present_eligible'] && !$card['unassigned'] && !in_array(true,array_column($card['documents'],'resend_eligible'),true),

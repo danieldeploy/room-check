@@ -12,10 +12,37 @@ final class InvoiceReceiptAnalysis
     /** Source layout classification is independent from fiscal analysis and folder expectations. */
     public function classifySource(string $bytes): array
     { return $this->gemini->classify($this->pdf->firstPageBytes($bytes)); }
-    /** Extracted buyer data stays immutable; a review is a separate classification. */
+    /** Independent reading of the isolated receipt. Never use an unlabelled supplier NIF. */
+    public static function printedBuyer(string $text,string $issuer): string
+    {
+        if (preg_match('/\b(?:consumidor\s+final|final\s+consumer|consumer\s+final)\b/iu',$text)) return '999999990';
+        $label='(?:cliente|adquirente|comprador|customer|buyer)';
+        $tax='(?:n\.?\h*i\.?\h*f\.?|n[º°.]?\h*contribuinte|contribuinte|vat)';
+        $gap='[\h:.-]*(?:\R\h*)?';
+        $pattern='/\b(?:'.$label.'\b(?:\h*:\h*[^\r\n\d]{1,90}\R\h*|'.$gap.')'.$tax.'|'.$tax.'\h+(?:(?:do|de)\h+)?'.$label.'|contribuinte)'.$gap.'(?:PT\h*)?(\d(?:[ .-]?\d){8})(?!\d)/iu';
+        if (!preg_match_all($pattern,$text,$hits)) return '';
+        $buyers=array_unique(array_map(static fn($v)=>preg_replace('/\D/','',$v),$hits[1]));
+        return count($buyers)===1 && $buyers[0]!==$issuer ? $buyers[0] : '';
+    }
+
+    public static function requiresBuyerRead(array $d,string $nif): bool
+    {
+        return ($d['data_source']??'')==='gemini' && !empty($d['source_id'])
+            && ($d['company_nif']??'')===$nif && $nif!==''
+            && !self::hasBuyerRead($d);
+    }
+    private static function hasBuyerRead(array $d): bool
+    {
+        return ($d['data_source']??'')==='gemini' && !empty($d['sha256']) && ($d['buyer_read']['sha256']??null)===$d['sha256']
+            && isset($d['buyer_read']['nif']);
+    }
+    public static function buyerValue(array $d): string
+    {
+        return self::hasBuyerRead($d)?$d['buyer_read']['nif']:(string)($d['company_nif']??'');
+    }
     public static function buyerIssue(array $d,string $nif): string
     {
-        $buyer=trim((string)($d['company_nif']??''));
+        $buyer=trim(self::buyerValue($d));
         if ($buyer==='999999990' || preg_match('/\A(?:consumidor final|final consumer|consumer final)\z/iu',$buyer)) return 'receipt_buyer_consumer';
         if ($buyer==='' || !preg_match('/\A\d{9}\z/',$buyer)) return 'receipt_buyer_missing';
         return $buyer===$nif?'':'receipt_company_changed';
@@ -26,7 +53,7 @@ final class InvoiceReceiptAnalysis
         if (self::buyerIssue($d,$nif)==='') return true;
         $c=$d['company_confirmation']??[];
         return ($c['nif']??'')===$nif && !empty($d['sha256']) && ($c['sha256']??'')===$d['sha256']
-            && ($c['document_id']??'')===($d['id']??null) && ($c['extracted_nif']??null)===($d['company_nif']??'')
+            && ($c['document_id']??'')===($d['id']??null) && ($c['extracted_nif']??null)===self::buyerValue($d)
             && ($c['actor']??0)>0 && !empty($c['at']);
     }
     public static function missingPages(array $d): bool
