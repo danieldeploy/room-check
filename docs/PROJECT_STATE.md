@@ -61,3 +61,7 @@ sending PDFs. An individually identified archived purchase in preparation is
 pending final confirmation, outside the error count and manual resend choices.
 Unidentified supplier rows remain subject to batch review. A later authenticated
 definitive result can still resolve the purchase.
+
+### Historical refusal audit
+
+The temporary TOConline diagnostic reads one fixed historical hour via WHM. It isolates wrong-recipient sections and seals structured evidence only. No raw mail is logged. It expires on 2027-01-03 at 12:00 UTC. No delivery, reconciliation or invoice state changes are performed by this audit.
